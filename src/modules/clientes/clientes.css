@@ -72,3 +72,153 @@
   font-size: var(--t-12);
   color: var(--tinta-2);
 }
+
+/* ───────────────────────── Listado y ficha de cliente (prefijo cli-) */
+.cli-busqueda {
+  max-width: 520px;
+  margin-bottom: 14px;
+}
+.cli-nota-pie {
+  margin-top: 10px;
+  font-size: var(--t-12);
+}
+.cli-titulo {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cli-titulo .etiqueta {
+  font-family: var(--fuente);
+  letter-spacing: 0;
+}
+.cli-aviso {
+  margin-bottom: 14px;
+}
+.cli-cifras {
+  margin-bottom: 18px;
+}
+.cli-valor-fecha {
+  font-size: 22px !important;
+}
+.cli-detalle {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .cli-detalle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cli-ficha dd {
+  min-width: 0;
+}
+.cli-observacion {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linea);
+}
+.cli-observacion p {
+  margin-top: 4px;
+  font-size: var(--t-13);
+  white-space: pre-wrap;
+}
+.cli-historial {
+  min-width: 0;
+  overflow: hidden;
+}
+.cli-pestanas {
+  padding: 4px 8px 0;
+  overflow-x: auto;
+}
+.cli-pestanas .pestanas {
+  border-bottom: 0;
+}
+.cli-historial > .tabla th {
+  border-top: 1px solid var(--linea);
+  border-radius: 0;
+}
+.cli-historial > .vacio,
+.cli-historial > .cli-notas,
+.cli-historial > .cli-barra,
+.cli-historial > .cli-subtitulo {
+  border-top: 1px solid var(--linea);
+}
+.cli-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: var(--t-13);
+}
+.cli-barra + .vacio {
+  border-top: 0;
+  padding-top: 12px;
+}
+.cli-subtitulo {
+  padding: 12px 14px 8px;
+}
+.cli-subtitulo-siguiente {
+  border-top: 1px solid var(--linea);
+}
+.cli-sin-filas {
+  padding: 0 14px 14px;
+  font-size: var(--t-13);
+}
+.cli-sub {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+.cli-enlace {
+  font-weight: 560;
+}
+.cli-motivo {
+  max-width: 260px;
+}
+.cli-notas {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cli-nota-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+.cli-lista-notas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--linea);
+}
+.cli-lista-notas li {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--linea);
+}
+.cli-lista-notas li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.cli-lista-notas p {
+  margin-top: 3px;
+  font-size: var(--t-13);
+  white-space: pre-wrap;
+}
+.cli-nota-meta {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+
+.cli-cuenta {
+  color: var(--tinta-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.cli-fija {
+  white-space: nowrap;
+}

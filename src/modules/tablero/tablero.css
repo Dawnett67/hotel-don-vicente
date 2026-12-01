@@ -185,11 +185,6 @@
   flex: none;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.panel-vacio {
-  padding: 16px 14px;
-  font-size: var(--t-13);
-  color: var(--tinta-3);
-}
 .cotizaciones {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

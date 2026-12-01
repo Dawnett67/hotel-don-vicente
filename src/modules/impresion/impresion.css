@@ -1,0 +1,288 @@
+/*
+ * Documentos impresos. Medidas en milímetros.
+ * Ticket: papel de 80 mm (72 mm útiles) o 58 mm (48 mm útiles), todo en negro pleno porque
+ * las térmicas no imprimen grises. A4: hoja con márgenes de 14 mm.
+ */
+.imp-fondo {
+  min-height: 100%;
+  background: var(--fondo-3);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.imp-barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ───────────────────────── Ticket */
+.imp-ticket {
+  width: 80mm;
+  padding: 3mm 4mm 6mm;
+  background: #fff;
+  color: #000;
+  font-family: var(--fuente);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.32;
+  box-shadow: var(--sombra-suave);
+}
+.imp-ticket.ancho-58 {
+  width: 58mm;
+  padding: 2mm 3mm 5mm;
+  font-size: 10.5px;
+}
+.imp-ticket * {
+  color: #000;
+}
+.imp-ticket .centro {
+  text-align: center;
+}
+.imp-ticket .logo-ticket {
+  display: block;
+  margin: 0 auto 2mm;
+  max-width: 46mm;
+  max-height: 30mm;
+}
+.imp-ticket .hotel {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.imp-ticket .titulo-doc {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.imp-ticket hr {
+  border: 0;
+  border-top: 1px dashed #000;
+  margin: 2mm 0;
+}
+.imp-ticket .par {
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+}
+.imp-ticket .par > :last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.imp-ticket .item {
+  margin-bottom: 1mm;
+}
+.imp-ticket .item .detalle {
+  padding-left: 3mm;
+  font-size: 0.92em;
+}
+.imp-ticket .total {
+  font-size: 15px;
+  font-weight: 700;
+}
+.imp-ticket .fuerte {
+  font-weight: 700;
+}
+.imp-ticket .chico {
+  font-size: 0.88em;
+}
+.imp-ticket .qr {
+  display: block;
+  width: 34mm;
+  height: 34mm;
+  margin: 2mm auto;
+  image-rendering: pixelated;
+}
+.imp-ticket .cdc {
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.1em;
+  text-align: center;
+  font-weight: 700;
+}
+.imp-ticket .firma {
+  margin-top: 12mm;
+  border-top: 1px solid #000;
+  padding-top: 1mm;
+  text-align: center;
+}
+.imp-ticket .regla {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #000;
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  height: 3mm;
+  margin-top: 2mm;
+}
+
+/* ───────────────────────── A4 */
+.imp-a4 {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm;
+  background: #fff;
+  color: #1a1a1a;
+  font-family: var(--fuente);
+  font-size: 11px;
+  line-height: 1.4;
+  box-shadow: var(--sombra-suave);
+}
+.imp-a4 .cabecera {
+  display: grid;
+  grid-template-columns: 1fr 72mm;
+  gap: 8mm;
+  align-items: stretch;
+  padding-bottom: 6mm;
+  border-bottom: 1.5px solid var(--bordo-700);
+}
+.imp-a4 .emisor {
+  display: flex;
+  gap: 6mm;
+  align-items: center;
+}
+.imp-a4 .emisor img {
+  height: 28mm;
+  width: auto;
+}
+.imp-a4 .emisor .nombre {
+  font-family: var(--fuente-titulo);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--bordo-800);
+  line-height: 1.2;
+}
+.imp-a4 .caja-doc {
+  border: 1px solid #1a1a1a;
+  border-radius: 2mm;
+  padding: 3.5mm 4mm;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6mm;
+}
+.imp-a4 .caja-doc .tipo {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.imp-a4 .caja-doc .numero {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.imp-a4 .bloques {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6mm;
+  margin: 6mm 0;
+}
+.imp-a4 .bloque h4 {
+  margin: 0 0 1.5mm;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #555;
+}
+.imp-a4 table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.imp-a4 th {
+  text-align: left;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #555;
+  border-bottom: 1px solid #1a1a1a;
+  padding: 2mm 1.5mm;
+}
+.imp-a4 td {
+  padding: 2mm 1.5mm;
+  border-bottom: 0.5px solid #cfcfcf;
+  vertical-align: top;
+}
+.imp-a4 .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.imp-a4 .pie-tabla {
+  display: grid;
+  grid-template-columns: 1fr 78mm;
+  gap: 8mm;
+  margin-top: 5mm;
+  align-items: start;
+}
+.imp-a4 .totales .par {
+  display: flex;
+  justify-content: space-between;
+  padding: 1.2mm 0;
+  font-variant-numeric: tabular-nums;
+}
+.imp-a4 .totales .total {
+  border-top: 1.5px solid #1a1a1a;
+  margin-top: 1mm;
+  padding-top: 2mm;
+  font-size: 15px;
+  font-weight: 700;
+}
+.imp-a4 .electronico {
+  display: grid;
+  grid-template-columns: 34mm 1fr;
+  gap: 5mm;
+  align-items: center;
+  margin-top: 8mm;
+  padding-top: 5mm;
+  border-top: 0.5px solid #999;
+}
+.imp-a4 .electronico img {
+  width: 34mm;
+  height: 34mm;
+  image-rendering: pixelated;
+}
+.imp-a4 .cdc {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.15em;
+}
+.imp-a4 .pie-hoja {
+  margin-top: 8mm;
+  text-align: center;
+  color: #555;
+}
+
+@media print {
+  html,
+  body,
+  #raiz {
+    height: auto;
+    background: #fff;
+  }
+  .imp-fondo {
+    padding: 0;
+    background: #fff;
+    display: block;
+    min-height: 0;
+  }
+  .imp-barra {
+    display: none !important;
+  }
+  .imp-ticket,
+  .imp-a4 {
+    box-shadow: none;
+    margin: 0;
+  }
+  .imp-a4 {
+    min-height: 0;
+    padding: 0;
+    width: auto;
+  }
+}

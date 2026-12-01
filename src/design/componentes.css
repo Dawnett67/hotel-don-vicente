@@ -247,6 +247,7 @@
 /* Control segmentado */
 .segmentos {
   display: inline-flex;
+  align-self: flex-start;
   padding: 3px;
   gap: 2px;
   background: var(--fondo-2);
@@ -336,6 +337,11 @@
 }
 .panel-cuerpo {
   padding: 16px;
+}
+.panel-vacio {
+  padding: 16px 14px;
+  font-size: var(--t-13);
+  color: var(--tinta-3);
 }
 .separador {
   height: 1px;
@@ -770,6 +776,16 @@
   margin: 0;
   text-align: right;
   font-weight: 560;
+}
+.datos .linea {
+  grid-column: 1 / -1;
+  height: 1px;
+  background: var(--linea);
+  margin: 2px 0;
+}
+.datos .destacado {
+  font-weight: 650;
+  color: var(--tinta);
 }
 
 /* Fila de cifras separadas por líneas finas */

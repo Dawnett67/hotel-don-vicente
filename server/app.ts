@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
-import { serveStatic } from '@hono/node-server/serve-static';
-import { existsSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize, sep } from 'node:path';
 import type { BaseDatos } from './db/conexion';
 import { ErrorDominio } from './domain/errores';
 import type { Entorno } from './nucleo/contexto';
@@ -13,6 +12,18 @@ import { rutasCatalogos } from './routes/catalogos';
 import { rutasAdministracion } from './routes/administracion';
 import { rutasOperacion } from './routes/operacion';
 import { rutasReportes } from './routes/reportes';
+
+const TIPOS: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+};
 
 export interface OpcionesApp {
   db: BaseDatos;
@@ -56,11 +67,22 @@ export function crearApp(o: OpcionesApp) {
 
   app.all('/api/*', (c) => c.json({ error: { codigo: 'no_encontrado', mensaje: 'Ruta inexistente' } }, 404));
 
-  if (o.estaticos && existsSync(o.estaticos)) {
-    const raiz = relative(process.cwd(), o.estaticos) || '.';
-    app.use('/*', serveStatic({ root: raiz }));
-    const indice = readFileSync(join(o.estaticos, 'index.html'), 'utf8');
-    app.get('*', (c) => c.html(indice));
+  // Interfaz compilada. Se sirve desde disco sin depender de la carpeta de trabajo del proceso.
+  if (o.estaticos && existsSync(join(o.estaticos, 'index.html'))) {
+    const raiz = o.estaticos;
+    const indice = readFileSync(join(raiz, 'index.html'), 'utf8');
+    app.get('*', (c) => {
+      const pedido = normalize(decodeURIComponent(new URL(c.req.url).pathname)).replace(/^([/\\])+/, '');
+      const archivo = join(raiz, pedido);
+      const dentro = archivo === raiz || archivo.startsWith(raiz + sep);
+      if (pedido && dentro && existsSync(archivo) && statSync(archivo).isFile()) {
+        const tipo = TIPOS[extname(archivo).toLowerCase()] ?? 'application/octet-stream';
+        // los archivos de /assets llevan una huella en el nombre: se pueden guardar en caché sin riesgo
+        const cache = pedido.startsWith('assets') ? 'public, max-age=31536000, immutable' : 'no-cache';
+        return c.body(readFileSync(archivo), 200, { 'Content-Type': tipo, 'Cache-Control': cache });
+      }
+      return c.html(indice);
+    });
   }
 
   return app;

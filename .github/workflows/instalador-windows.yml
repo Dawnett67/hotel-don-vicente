@@ -1,0 +1,30 @@
+name: Instalador de Windows
+
+# Genera el instalador (.exe) de la aplicación de escritorio.
+# Se ejecuta a mano desde la pestaña Actions o al publicar una etiqueta v*.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pruebas
+        run: npm test
+      - name: Verificación de tipos
+        run: npm run typecheck
+      - name: Compilar y empaquetar
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HotelDonVicente-Instalador
+          path: release/*.exe
+          if-no-files-found: error

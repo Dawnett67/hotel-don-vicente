@@ -1,0 +1,182 @@
+.est-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1240px) {
+  .est-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.est-columna {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Cuenta */
+.est-cuenta .grupo td {
+  background: var(--fondo);
+  font-size: var(--t-12);
+  font-weight: 650;
+  color: var(--tinta-2);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.est-cuenta .grupo td.num {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--tinta);
+  font-size: var(--t-13);
+}
+.est-cuenta td.fecha {
+  white-space: nowrap;
+  color: var(--tinta-2);
+  width: 92px;
+}
+.est-cuenta .antes {
+  text-decoration: line-through;
+  color: var(--tinta-3);
+  margin-right: 6px;
+}
+.est-cuenta .motivo {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  margin-top: 2px;
+}
+.est-cuenta tr .accion-fila {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.est-cuenta tr:hover .accion-fila,
+.est-cuenta tr:focus-within .accion-fila {
+  opacity: 1;
+}
+.est-totales {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 16px;
+  border-top: 1px solid var(--linea);
+}
+.est-totales dl {
+  min-width: 300px;
+}
+.est-totales .saldo dt {
+  font-weight: 650;
+  color: var(--tinta);
+  align-self: center;
+}
+.est-totales .saldo dd {
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.est-totales .saldo.pago dd {
+  color: var(--verde);
+}
+
+/* Listas laterales */
+.est-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.est-lista > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--linea);
+  min-height: 46px;
+}
+.est-lista > li:last-child {
+  border-bottom: 0;
+}
+.est-lista .titulo {
+  font-weight: 600;
+  font-size: var(--t-13);
+  line-height: 1.3;
+}
+.est-lista .sub {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  line-height: 1.35;
+}
+.est-lista li.retirado .titulo {
+  color: var(--tinta-3);
+  text-decoration: line-through;
+}
+.est-pie-panel {
+  padding: 10px 14px;
+  border-top: 1px solid var(--linea);
+  background: var(--fondo);
+  border-radius: 0 0 var(--radio-l) var(--radio-l);
+}
+
+/* Consumos: productos por categoría */
+.est-productos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.est-producto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.est-producto.elegido {
+  background: var(--bordo-50);
+  border-color: var(--bordo-200);
+}
+.est-producto .nombre {
+  font-weight: 600;
+  font-size: var(--t-13);
+  line-height: 1.25;
+}
+.est-producto .precio {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+
+/* Salida */
+.est-recargo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--ambar-fondo);
+  color: #6b4409;
+}
+.est-recargo.ninguno {
+  background: var(--verde-fondo);
+  color: #1e5a40;
+}
+.est-recargo strong {
+  display: block;
+  font-weight: 650;
+}
+.est-recargo .monto {
+  margin-left: auto;
+  font-family: var(--fuente-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.est-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
