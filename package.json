@@ -1,0 +1,47 @@
+{
+  "name": "hotel-don-vicente",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de gestión hotelera - Hotel Don Vicente",
+  "type": "module",
+  "main": "dist/electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c gray,gray \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch server/dev.ts",
+    "dev:web": "vite",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:web": "vite build",
+    "build:app": "node scripts/build-app.mjs",
+    "build": "npm run build:web && npm run build:app",
+    "start": "node dist/server/standalone.cjs",
+    "electron": "electron .",
+    "dist:win": "npm run build && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@tanstack/react-query": "^5.108.4",
+    "hono": "^4.13.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
