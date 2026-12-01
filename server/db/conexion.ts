@@ -87,6 +87,24 @@ export class BaseDatos {
     }
   }
 
+  /**
+   * Ejecuta `fn` y deshace todos sus cambios. Permite previsualizar un resultado
+   * con exactamente la misma lógica que después lo guarda.
+   */
+  simular<T>(fn: () => T): T {
+    const deshacer = Symbol('deshacer');
+    let resultado!: T;
+    try {
+      this.tx(() => {
+        resultado = fn();
+        throw deshacer;
+      });
+    } catch (e) {
+      if (e !== deshacer) throw e;
+    }
+    return resultado;
+  }
+
   migrar(): number[] {
     this.exec(
       'CREATE TABLE IF NOT EXISTS _migraciones (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, aplicada_en TEXT NOT NULL)',
