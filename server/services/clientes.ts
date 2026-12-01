@@ -206,8 +206,10 @@ export function cumpleanos(ctx: Ctx, dias = 7) {
   const hoy = ctx.hoy();
   const fechas = Array.from({ length: dias }, (_, i) => sumarDias(hoy, i));
   const porMesDia = new Map(fechas.map((f) => [f.slice(5), f]));
-  const filas = ctx.db.all<{ id: number; nombre: string; apellido: string; telefono: string | null; fecha_nacimiento: string }>(
-    `SELECT id, nombre, apellido, telefono, fecha_nacimiento FROM clientes
+  const filas = ctx.db.all<{ id: number; nombre: string; apellido: string; telefono: string | null; fecha_nacimiento: string; estadias: number }>(
+    `SELECT id, nombre, apellido, telefono, fecha_nacimiento,
+            (SELECT COUNT(*) FROM estadias e WHERE e.titular_id = clientes.id AND e.estado <> 'anulada') AS estadias
+     FROM clientes
      WHERE anulado = 0 AND no_deseado = 0 AND fecha_nacimiento IS NOT NULL
        AND substr(fecha_nacimiento, 6, 5) IN (${fechas.map(() => '?').join(',')})`,
     ...fechas.map((f) => f.slice(5)),

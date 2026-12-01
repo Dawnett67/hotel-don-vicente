@@ -1,0 +1,67 @@
+/*
+ * Identidad visual del Hotel Don Vicente.
+ * Fondo claro, bordó como único acento, neutros cálidos. Sin degradados ni superficies oscuras.
+ */
+:root {
+  /* Marca */
+  --bordo-900: #4e1019;
+  --bordo-800: #641724;
+  --bordo-700: #7a1e2c;
+  --bordo-600: #92303e;
+  --bordo-400: #c0808a;
+  --bordo-300: #dbb0b6;
+  --bordo-200: #ecd2d6;
+  --bordo-100: #f6e8ea;
+  --bordo-50: #fbf4f5;
+
+  /* Neutros cálidos */
+  --tinta: #2a2422;
+  --tinta-2: #5c5350;
+  --tinta-3: #8c827e;
+  --linea: #e8e2de;
+  --linea-fuerte: #d6cec9;
+  --fondo: #faf8f6;
+  --fondo-2: #f4f0ed;
+  --fondo-3: #ece6e2;
+  --superficie: #ffffff;
+
+  /* Estados: cada uno con texto, tinte de fondo y línea suave del mismo tono */
+  --verde: #2a7353;
+  --verde-fondo: #e8f3ec;
+  --verde-linea: #c5e0d0;
+  --ambar: #8f5b0d;
+  --ambar-fondo: #fbf1dc;
+  --ambar-linea: #ecd6a6;
+  --azul: #2a6088;
+  --azul-fondo: #e7f0f7;
+  --azul-linea: #c2d9ea;
+  --gris: #6a615d;
+  --gris-fondo: #efebe8;
+  --rojo: #b3301f;
+  --rojo-fondo: #fcece9;
+  --rojo-linea: #f2c7bf;
+
+  /* Tipografía */
+  --fuente: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --fuente-titulo: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --t-11: 11px;
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-14: 14px;
+  --t-16: 16px;
+  --t-20: 20px;
+  --t-24: 24px;
+  --t-32: 32px;
+
+  /* Forma */
+  --radio-s: 5px;
+  --radio: 7px;
+  --radio-l: 10px;
+  --sombra-flotante: 0 12px 32px rgba(42, 36, 34, 0.14), 0 2px 6px rgba(42, 36, 34, 0.08);
+  --sombra-suave: 0 1px 2px rgba(42, 36, 34, 0.05);
+  --foco: 0 0 0 3px rgba(122, 30, 44, 0.18);
+
+  /* Medidas */
+  --lateral: 232px;
+  --alto-control: 34px;
+}

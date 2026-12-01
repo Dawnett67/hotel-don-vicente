@@ -10,7 +10,9 @@ import { relojSistema, type Reloj } from './nucleo/reloj';
 import { autenticar, rutasAcceso } from './routes/auth';
 import { rutasConfiguracion } from './routes/configuracion';
 import { rutasCatalogos } from './routes/catalogos';
+import { rutasAdministracion } from './routes/administracion';
 import { rutasOperacion } from './routes/operacion';
+import { rutasReportes } from './routes/reportes';
 
 export interface OpcionesApp {
   db: BaseDatos;
@@ -47,6 +49,8 @@ export function crearApp(o: OpcionesApp) {
   api.route('/', rutasConfiguracion());
   api.route('/', rutasCatalogos());
   api.route('/', rutasOperacion());
+  api.route('/', rutasAdministracion());
+  api.route('/', rutasReportes());
   o.extender?.(api);
   app.route('/api', api);
 

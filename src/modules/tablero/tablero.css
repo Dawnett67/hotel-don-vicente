@@ -1,0 +1,207 @@
+.tablero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .tablero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.planta {
+  margin-bottom: 20px;
+}
+.planta-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.planta-titulo .tenue {
+  font-size: var(--t-12);
+}
+
+.habitaciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 10px;
+}
+
+/* Celda de habitación: el estado se lee por el tinte de toda la celda, el icono y el texto */
+.hab {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 124px;
+  padding: 11px 12px 10px;
+  text-align: left;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+  transition:
+    box-shadow 0.14s,
+    transform 0.14s;
+}
+.hab:hover {
+  box-shadow: 0 3px 10px rgba(42, 36, 34, 0.09);
+  transform: translateY(-1px);
+}
+.hab-arriba {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hab-numero {
+  font-family: var(--fuente-titulo);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
+}
+.hab-tipo {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  font-weight: 540;
+}
+.hab-medio {
+  flex: 1;
+  margin-top: 9px;
+  min-width: 0;
+}
+.hab-nombre {
+  font-weight: 620;
+  font-size: var(--t-13);
+  line-height: 1.3;
+}
+.hab-detalle {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  line-height: 1.35;
+}
+.hab-abajo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--t-12);
+}
+.hab-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 620;
+}
+
+.hab.libre .hab-estado {
+  color: var(--verde);
+}
+.hab.ocupada {
+  background: var(--bordo-100);
+  border-color: transparent;
+}
+.hab.ocupada .hab-estado,
+.hab.ocupada .hab-numero {
+  color: var(--bordo-800);
+}
+.hab.reservada {
+  background: var(--ambar-fondo);
+  border-color: transparent;
+}
+.hab.reservada .hab-estado {
+  color: var(--ambar);
+}
+.hab.limpieza {
+  background: var(--azul-fondo);
+  border-color: transparent;
+}
+.hab.limpieza .hab-estado {
+  color: var(--azul);
+}
+.hab.fuera_servicio {
+  background-color: var(--gris-fondo);
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(106, 97, 93, 0.09) 7px 8px);
+  border-color: transparent;
+}
+.hab.fuera_servicio .hab-estado,
+.hab.fuera_servicio .hab-numero {
+  color: var(--gris);
+}
+.hab .aviso-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 620;
+  color: var(--bordo-800);
+}
+
+/* Columna "Hoy" */
+.hoy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lista-hoy {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lista-hoy li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--linea);
+}
+.lista-hoy li:last-child {
+  border-bottom: 0;
+}
+.lista-hoy .principal-linea {
+  font-weight: 600;
+  font-size: var(--t-13);
+  line-height: 1.3;
+}
+.lista-hoy .secundaria {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  line-height: 1.35;
+}
+.chapa-hab {
+  min-width: 38px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: var(--radio-s);
+  background: var(--fondo-2);
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-size: var(--t-14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.panel-vacio {
+  padding: 16px 14px;
+  font-size: var(--t-13);
+  color: var(--tinta-3);
+}
+.cotizaciones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.cotizaciones > div {
+  padding: 10px 14px;
+  border-left: 1px solid var(--linea);
+}
+.cotizaciones > div:first-child {
+  border-left: 0;
+}
+.cotizaciones .valor {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

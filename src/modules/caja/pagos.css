@@ -1,0 +1,35 @@
+.pagos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pago-linea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.pago-campos {
+  display: flex;
+  gap: 8px;
+}
+.pago-nota {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.pagos-resumen {
+  padding: 10px 12px;
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+.pagos-falta {
+  color: var(--rojo) !important;
+  font-weight: 650 !important;
+}
+.pagos-vuelto {
+  color: var(--verde) !important;
+  font-weight: 650 !important;
+}

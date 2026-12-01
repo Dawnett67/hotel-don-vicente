@@ -115,6 +115,13 @@ export function tablero(ctx: Ctx) {
     return { moneda: m.codigo, nombre: m.nombre, valor: c?.valor ?? null, fecha: c?.fecha ?? null, al_dia: c?.fecha === hoy };
   });
 
+  // Con muchos clientes hay cumpleaños todos los días: aquí van los de hoy y los de quienes están alojados
+  const semana = cumpleanos(ctx, 7);
+  const destacados = semana
+    .filter((c) => c.es_hoy || c.alojado)
+    .sort((a, b) => Number(b.alojado) - Number(a.alojado) || Number(b.es_hoy) - Number(a.es_hoy) || b.estadias - a.estadias)
+    .slice(0, 6);
+
   return {
     fecha: hoy,
     habitaciones: lista,
@@ -144,7 +151,8 @@ export function tablero(ctx: Ctx) {
     salidas: lista
       .filter((h) => h.estadia?.sale_hoy)
       .map((h) => ({ estadia_id: h.estadia!.id, habitacion: h.numero, titular: h.estadia!.titular, saldo: h.estadia!.saldo, salida_prevista: h.estadia!.salida_prevista })),
-    cumpleanos: cumpleanos(ctx, 7),
+    cumpleanos: destacados,
+    cumpleanos_semana: semana.length,
     cotizaciones,
   };
 }
