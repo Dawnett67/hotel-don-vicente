@@ -104,3 +104,15 @@ describe('datos iniciales', () => {
     });
   });
 });
+
+describe('contraseñas iniciales', () => {
+  it('avisa al administrador mientras sigan activas y deja de avisar al cambiarlas', async () => {
+    const { admin, recepcion, ok } = await entorno();
+    expect((await ok(admin('GET', '/tablero'))).contrasenas_iniciales).toEqual(['admin', 'recepcion']);
+    expect((await ok(recepcion('GET', '/tablero'))).contrasenas_iniciales).toEqual([]);
+
+    const usuarios = (await ok(admin('GET', '/usuarios'))) as { id: number; usuario: string }[];
+    await ok(admin('PUT', `/usuarios/${usuarios.find((u) => u.usuario === 'admin')!.id}`, { password: 'una-clave-nueva' }));
+    expect((await ok(admin('GET', '/tablero'))).contrasenas_iniciales).toEqual(['recepcion']);
+  });
+});

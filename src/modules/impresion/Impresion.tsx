@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Route, Routes, useParams, useSearchParams } from 'react-router';
 import { NOMBRE_CONCEPTO_MOVIMIENTO, NOMBRE_FORMA_PAGO, type Config, type ConceptoMovimiento, type FormaPago } from '../../../shared/tipos';
 import { api, mensajeDe } from '../../api';
@@ -32,21 +32,31 @@ function Hoja({ formato, config, listo, children }: PropsHoja) {
   const papel = useRef<HTMLDivElement>(null);
   const ancho = config.impresion.ancho_mm;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!listo || !papel.current) return;
-    const estilo = document.createElement('style');
-    if (formato === 'ticket') {
-      // el alto de la página es el del contenido: el rollo corta donde termina el ticket
-      const altoMm = Math.ceil((papel.current.getBoundingClientRect().height * 25.4) / 96) + 4;
-      estilo.textContent = `@page { size: ${ancho}mm ${altoMm}mm; margin: 0 }`;
-      (window as any).__altoTicketMm = altoMm;
-    } else {
-      estilo.textContent = '@page { size: A4; margin: 14mm }';
-    }
-    document.head.appendChild(estilo);
     let cancelado = false;
-    document.fonts.ready.then(() => {
-      if (cancelado) return;
+    const estilo = document.createElement('style');
+    document.head.appendChild(estilo);
+    // El alto se mide recién cuando cargaron las tipografías y las imágenes (logo y QR):
+    // medir antes deja la página corta y el ticket se parte en dos.
+    const imagenes = [...papel.current.querySelectorAll('img')].map((img) =>
+      img.complete
+        ? null
+        : new Promise<void>((resolver) => {
+            img.addEventListener('load', () => resolver(), { once: true });
+            img.addEventListener('error', () => resolver(), { once: true });
+          }),
+    );
+    void Promise.all([document.fonts.ready, ...imagenes]).then(() => {
+      if (cancelado || !papel.current) return;
+      if (formato === 'ticket') {
+        // el alto de la página es el del contenido: el rollo corta donde termina el ticket
+        const altoMm = Math.ceil((papel.current.getBoundingClientRect().height * 25.4) / 96) + 6;
+        estilo.textContent = `@page { size: ${ancho}mm ${altoMm}mm; margin: 0 }`;
+        (window as any).__altoTicketMm = altoMm;
+      } else {
+        estilo.textContent = '@page { size: A4; margin: 14mm }';
+      }
       (window as any).__listoParaImprimir = true;
       if (parametros.get('auto')) {
         window.addEventListener('afterprint', () => window.close(), { once: true });

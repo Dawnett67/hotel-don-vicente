@@ -6,6 +6,30 @@ import { conflicto, invalido, noEncontrado } from '../nucleo/errores';
 import { cumpleanos } from './clientes';
 import { cargarOcupaciones } from './estadias';
 import { cotizacionVigente } from './monedas';
+import { verificarPassword } from '../nucleo/password';
+
+/** Contraseñas con las que se instala el sistema. Mientras sigan activas, el tablero se lo recuerda al administrador. */
+const CLAVES_INICIALES: Record<string, string> = { admin: 'admin123', recepcion: 'recepcion123' };
+const yaVerificadas = new Map<string, boolean>();
+
+function contrasenasIniciales(ctx: Ctx): string[] {
+  if (!ctx.esAdmin) return [];
+  const usuarios = ctx.db.all<{ usuario: string; password_hash: string }>(
+    `SELECT usuario, password_hash FROM usuarios WHERE activo = 1 AND usuario IN (${Object.keys(CLAVES_INICIALES).map(() => '?').join(',')}) ORDER BY usuario`,
+    ...Object.keys(CLAVES_INICIALES),
+  );
+  return usuarios
+    .filter((u) => {
+      // verificar una contraseña es costoso a propósito: el resultado se recuerda por cada hash
+      let inicial = yaVerificadas.get(u.password_hash);
+      if (inicial === undefined) {
+        inicial = verificarPassword(CLAVES_INICIALES[u.usuario.toLowerCase()], u.password_hash);
+        yaVerificadas.set(u.password_hash, inicial);
+      }
+      return inicial;
+    })
+    .map((u) => u.usuario);
+}
 
 interface FilaHabitacion {
   id: number;
@@ -153,6 +177,7 @@ export function tablero(ctx: Ctx) {
       .map((h) => ({ estadia_id: h.estadia!.id, habitacion: h.numero, titular: h.estadia!.titular, saldo: h.estadia!.saldo, salida_prevista: h.estadia!.salida_prevista })),
     cumpleanos: destacados,
     cumpleanos_semana: semana.length,
+    contrasenas_iniciales: contrasenasIniciales(ctx),
     cotizaciones,
   };
 }

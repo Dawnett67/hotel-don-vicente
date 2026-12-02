@@ -80,37 +80,49 @@ const MENSAJES_IMPRESION: Record<string, string> = {
   cancelled: 'La impresión se canceló.',
   failed: 'La impresora no respondió. Verifique que esté encendida y con papel.',
   'Invalid deviceName provided': 'La impresora configurada no existe en esta PC. Elíjala de nuevo en Configuración › Impresión.',
+  'Failed to enumerate printers': 'No hay ninguna impresora instalada en esta PC.',
 };
 
-function registrarPuente() {
-  ipcMain.handle('imprimir', async (_e, o: { ruta: string; formato: 'ticket' | 'a4' }) => {
-    const impresion = leerConfig(db, 'impresion');
-    const oculta = new BrowserWindow({ show: false, width: o.formato === 'ticket' ? 420 : 900, height: 1100 });
-    try {
-      await oculta.loadURL(base + o.ruta);
-      await esperarDocumento(oculta);
-      const altoMm: number = await oculta.webContents.executeJavaScript('window.__altoTicketMm || 0');
-      const ticket = o.formato === 'ticket';
-      return await new Promise<{ ok: boolean; error?: string }>((resolver) => {
-        oculta.webContents.print(
-          {
-            silent: true,
-            printBackground: true,
-            deviceName: (ticket ? impresion.impresora_ticket : impresion.impresora_a4) || undefined,
-            copies: ticket ? impresion.copias : 1,
-            margins: { marginType: ticket ? 'none' : 'default' },
-            // medidas en micrones; el alto del ticket es el de su contenido
-            pageSize: ticket ? { width: impresion.ancho_mm * 1000, height: Math.max(altoMm, 60) * 1000 } : 'A4',
-          },
-          (ok, razon) => resolver({ ok, error: ok ? undefined : (MENSAJES_IMPRESION[razon] ?? `No se pudo imprimir: ${razon}`) }),
-        );
-      });
-    } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
-    } finally {
-      oculta.destroy();
+/**
+ * Imprime sin diálogo una página interna (/imprimir/…). La ventana oculta comparte la sesión con la principal.
+ * Con `pdf` guarda el resultado en un archivo en lugar de mandarlo a la impresora.
+ */
+async function imprimirDocumento(o: { ruta: string; formato: 'ticket' | 'a4'; pdf?: string }): Promise<{ ok: boolean; error?: string }> {
+  const impresion = leerConfig(db, 'impresion');
+  const ticket = o.formato === 'ticket';
+  const oculta = new BrowserWindow({ show: false, width: ticket ? 420 : 900, height: 1100 });
+  try {
+    await oculta.loadURL(base + o.ruta);
+    await esperarDocumento(oculta);
+    const altoMm: number = await oculta.webContents.executeJavaScript('window.__altoTicketMm || 0');
+    if (o.pdf) {
+      const datos = await oculta.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+      writeFileSync(o.pdf, datos);
+      return { ok: true };
     }
-  });
+    return await new Promise((resolver) => {
+      oculta.webContents.print(
+        {
+          silent: true,
+          printBackground: true,
+          deviceName: (ticket ? impresion.impresora_ticket : impresion.impresora_a4) || undefined,
+          copies: ticket ? impresion.copias : 1,
+          margins: { marginType: ticket ? 'none' : 'default' },
+          // medidas en micrones; el alto del ticket es el de su contenido
+          pageSize: ticket ? { width: impresion.ancho_mm * 1000, height: Math.max(altoMm, 60) * 1000 } : 'A4',
+        },
+        (ok, razon) => resolver({ ok, error: ok ? undefined : (MENSAJES_IMPRESION[razon] ?? `No se pudo imprimir: ${razon}`) }),
+      );
+    });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    oculta.destroy();
+  }
+}
+
+function registrarPuente() {
+  ipcMain.handle('imprimir', (_e, o: { ruta: string; formato: 'ticket' | 'a4' }) => imprimirDocumento({ ruta: o.ruta, formato: o.formato }));
 
   // Exporta a PDF la pantalla que se está viendo, con sus estilos de impresión
   ipcMain.handle('guardarPdf', async (evento, o: { nombre: string; horizontal?: boolean }) => {
@@ -178,12 +190,21 @@ async function iniciar() {
 
   if (HUMO && ventana) {
     ventana.webContents.once('did-finish-load', async () => {
-      await new Promise((r) => setTimeout(r, 1500));
-      const imagen = await ventana!.webContents.capturePage();
-      writeFileSync(HUMO, imagen.toPNG());
-      const impresoras = await ventana!.webContents.getPrintersAsync();
-      const idioma = await ventana!.webContents.executeJavaScript('navigator.language + " " + new Date(2026, 11, 31).toLocaleDateString()');
-      console.log(`HUMO ok · ${base} · idioma: ${idioma} · impresoras: ${impresoras.length} · respaldo: ${JSON.stringify(hacerRespaldo(true))}`);
+      const w = ventana!.webContents;
+      await new Promise((r) => setTimeout(r, 1200));
+      await w.executeJavaScript(`fetch('/api/acceso/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario: 'admin', password: 'admin123' }) }).then((r) => r.json()).then((d) => localStorage.setItem('hdv.token', d.token))`);
+      await ventana!.loadURL(base);
+      await new Promise((r) => setTimeout(r, 1800));
+      writeFileSync(HUMO, (await w.capturePage()).toPNG());
+      const idioma = await w.executeJavaScript('navigator.language');
+      const puente = await w.executeJavaScript('Object.keys(window.escritorio ?? {}).join(",")');
+      const pdf = await imprimirDocumento({ ruta: '/imprimir/prueba?formato=ticket', formato: 'ticket', pdf: HUMO.replace(/\.png$/, '-ticket.pdf') });
+      const impresora = await imprimirDocumento({ ruta: '/imprimir/prueba?formato=ticket', formato: 'ticket' });
+      console.log(
+        `HUMO ok · ${base} · idioma ${idioma} · puente [${puente}] · impresoras ${(await w.getPrintersAsync()).length}` +
+          ` · ticket a PDF ${JSON.stringify(pdf)} · a impresora ${JSON.stringify(impresora)} · respaldo ${hacerRespaldo(true).ok}`,
+      );
       app.quit();
     });
   }

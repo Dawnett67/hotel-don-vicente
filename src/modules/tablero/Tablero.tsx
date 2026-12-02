@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { NOMBRE_ESTADO, type EstadoHabitacion } from '../../../shared/tipos';
 import { api } from '../../api';
 import { Icono, type NombreIcono } from '../../design/Icono';
@@ -58,6 +58,7 @@ export interface DatosTablero {
   salidas: { estadia_id: number; habitacion: string; titular: string; saldo: number; salida_prevista: string }[];
   cumpleanos: { id: number; nombre: string; apellido: string; telefono: string | null; fecha: string; es_hoy: boolean; cumple: number; alojado: boolean }[];
   cumpleanos_semana: number;
+  contrasenas_iniciales: string[];
   cotizaciones: { moneda: string; nombre: string; valor: number | null; fecha: string | null; al_dia: boolean }[];
 }
 
@@ -154,6 +155,17 @@ export function Tablero() {
         </>
       }
     >
+      {data.contrasenas_iniciales.length > 0 && (
+        <Aviso tono="alerta" icono="candado" className="tab-aviso">
+          <strong>
+            {data.contrasenas_iniciales.length === 1
+              ? `El usuario ${data.contrasenas_iniciales[0]} todavía usa la contraseña inicial.`
+              : `Los usuarios ${data.contrasenas_iniciales.join(' y ')} todavía usan la contraseña inicial.`}
+          </strong>{' '}
+          Cualquiera que la conozca puede entrar. <Link to="/configuracion/usuarios">Cambiarla en Configuración › Usuarios</Link>
+        </Aviso>
+      )}
+
       <section className="panel" style={{ marginBottom: 18 }}>
         <div className="cifras">
           <div className="cifra">

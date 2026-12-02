@@ -499,3 +499,54 @@ describe('caja', () => {
     expect(cierres[0]).toMatchObject({ turno_nombre: 'Mañana', usuario: 'Recepción', inicial: 50000, esperado: 50000, contado: 50000, diferencia: 0 });
   });
 });
+
+describe('facturación electrónica por proveedor (RF-40)', () => {
+  async function estadiaLista(e: E) {
+    await abrirCaja(e);
+    const titular = await cliente(e, { documento: '80012345-6' });
+    const { id } = await e.ok(e.recepcion('POST', '/estadias', { habitacion_id: e.habitacion('103').id, titular_id: titular, salida_prevista: '2026-12-02' }));
+    e.reloj.poner('2026-12-02T09:00:00');
+    return id as number;
+  }
+  const pagos = [{ forma_pago: 'efectivo', monto: 150000 }];
+
+  it('sin proveedor emite un comprobante interno numerado', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const id = await estadiaLista(e);
+    const r = await e.ok(e.recepcion('POST', `/estadias/${id}/salida`, { pagos }));
+    expect(r.comprobante).toMatchObject({ tipo: 'interno', numero: '0000001', estado: 'emitido' });
+  });
+
+  it('con el simulador la factura sale aprobada, con CDC de 44 dígitos, QR y numeración de timbrado', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const config = await e.ok(e.admin('GET', '/config'));
+    await e.ok(e.admin('PUT', '/config/facturacion', { ...config.facturacion, proveedor: 'simulador', timbrado: '12345678' }));
+    const id = await estadiaLista(e);
+    const r = await e.ok(e.recepcion('POST', `/estadias/${id}/salida`, { pagos }));
+    expect(r.comprobante).toMatchObject({ tipo: 'factura', numero: '001-001-0000001', estado: 'aprobado' });
+    const c = await e.ok(e.recepcion('GET', `/comprobantes/${r.comprobante.id}`));
+    expect(c.cdc).toMatch(/^\d{44}$/);
+    expect(c.qr).toContain(c.cdc);
+    expect(c.documento.timbrado).toBe('12345678');
+    expect(c.documento.totales).toMatchObject({ total: 150000, gravado_10: 150000, iva_10: 13636 });
+    // la numeración avanza
+    expect((await e.ok(e.admin('GET', '/config'))).facturacion.siguiente_numero).toBe(2);
+  });
+
+  it('si el proveedor no responde, el check-out queda hecho y la factura pendiente para reenviar', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const config = await e.ok(e.admin('GET', '/config'));
+    await e.ok(e.admin('PUT', '/config/facturacion', { ...config.facturacion, proveedor: 'http', url: 'http://127.0.0.1:9/facturas' }));
+    const id = await estadiaLista(e);
+    const r = await e.ok(e.recepcion('POST', `/estadias/${id}/salida`, { pagos }));
+    expect(r.comprobante).toMatchObject({ tipo: 'factura', estado: 'pendiente_envio' });
+    const d = await e.ok(e.recepcion('GET', `/estadias/${id}`));
+    expect(d.estadia.estado).toBe('finalizada');
+    expect(d.resumen.saldo).toBe(0);
+    // se puede reenviar sin volver a cobrar: al cambiar al simulador queda aprobada
+    await e.ok(e.admin('PUT', '/config/facturacion', { ...config.facturacion, proveedor: 'simulador' }));
+    const reenviada = await e.ok(e.recepcion('POST', `/comprobantes/${r.comprobante.id}/enviar`));
+    expect(reenviada.estado).toBe('aprobado');
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).pagos).toHaveLength(1);
+  });
+});
