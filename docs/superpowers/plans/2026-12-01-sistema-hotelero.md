@@ -11,11 +11,11 @@ Todas las tareas del plan están hechas. Verificación:
 | Reglas de negocio y API | 194 pruebas automáticas (`npm test`) |
 | Flujo completo en pantalla | Recorrido de 17 pasos en navegador sobre la aplicación compilada (`npm run e2e`) |
 | Aplicación de escritorio | Arranque real de Electron con base nueva, respaldo y ticket generado por el circuito de impresión |
-| Empaquetado de Windows | La carpeta de la aplicación (`Hotel Don Vicente.exe`) se genera correctamente |
+| Instalador de Windows | Generado por GitHub Actions en una máquina Windows, con las pruebas y la verificación de tipos en verde |
 
 Pendiente de verificar fuera de este entorno:
 
-- **Instalador de Windows**: el paso final del instalador solo se puede ejecutar en Windows. Falta correr una vez el flujo "Instalador de Windows" en GitHub Actions.
+- **Instalación en la PC del hotel**: el instalador se generó, pero no se ejecutó en una PC real. Falta instalarlo y abrirlo una vez.
 - **Impresora térmica real**: el ticket se generó como PDF de 80 mm de ancho y una sola página; falta la prueba en la impresora física del hotel (botón de prueba en Configuración › Impresión).
 - **Proveedor de factura electrónica**: probado con el simulador y con un proveedor caído. Falta adaptar `server/facturacion/proveedores.ts` al formato del proveedor que se elija.
 
