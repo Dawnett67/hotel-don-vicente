@@ -1,0 +1,129 @@
+/* Inventario (prefijo inv-) */
+.inv-cifras {
+  margin-bottom: 18px;
+}
+.inv-filtros {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.inv-buscar {
+  width: 230px;
+}
+.inv-tabla tbody tr.inv-grupo td {
+  padding: 8px 12px;
+  background: var(--fondo);
+  border-bottom: 1px solid var(--linea);
+}
+.inv-grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inv-grupo-titulo .tenue {
+  font-size: var(--t-12);
+}
+.inv-nombre {
+  font-weight: 620;
+}
+.inv-sub {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+.inv-stock {
+  font-weight: 650;
+  font-size: var(--t-14);
+}
+.inv-stock.inv-bajo {
+  color: var(--ambar);
+}
+.inv-stock.inv-cero {
+  color: var(--rojo);
+}
+.inv-unidad {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+  font-weight: 500;
+  margin-left: 4px;
+}
+.inv-en-orden {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+
+/* Panel lateral del artículo */
+.inv-resumen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-l);
+}
+.inv-resumen > div {
+  padding: 12px 14px;
+  border-left: 1px solid var(--linea);
+  min-width: 0;
+}
+.inv-resumen > div:first-child {
+  border-left: 0;
+}
+.inv-resumen .valor {
+  font-family: var(--fuente-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-top: 2px;
+  font-variant-numeric: lining-nums;
+}
+.inv-resumen .valor small {
+  font-family: var(--fuente);
+  font-size: var(--t-12);
+  font-weight: 500;
+  color: var(--tinta-3);
+  margin-left: 4px;
+}
+.inv-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inv-movimientos {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-l);
+  overflow: hidden;
+}
+.inv-cantidad {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.inv-anulado td {
+  color: var(--tinta-3);
+}
+.inv-anulado .inv-cantidad {
+  text-decoration: line-through;
+}
+.inv-motivo-anulado {
+  font-size: var(--t-12);
+  color: var(--rojo);
+}
+
+/* Diálogo de movimiento */
+.inv-previa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radio);
+  background: var(--fondo);
+  font-size: var(--t-13);
+}
+.inv-previa strong {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.inv-previa .inv-flecha {
+  color: var(--tinta-3);
+  margin: 0 6px;
+  vertical-align: -3px;
+}

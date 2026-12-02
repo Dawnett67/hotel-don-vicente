@@ -23,7 +23,7 @@ let base = '';
 let ventana: BrowserWindow | null = null;
 
 // Fechas y horas de los campos nativos en español, sin depender del idioma de Windows
-app.commandLine.appendSwitch('lang', 'es-419');
+app.commandLine.appendSwitch('lang', 'es');
 if (process.platform === 'linux') app.disableHardwareAcceleration();
 
 const carpetaDatos = () => process.env.HOTEL_DATOS ?? join(app.getPath('userData'), 'datos');
@@ -182,7 +182,8 @@ async function iniciar() {
       const imagen = await ventana!.webContents.capturePage();
       writeFileSync(HUMO, imagen.toPNG());
       const impresoras = await ventana!.webContents.getPrintersAsync();
-      console.log(`HUMO ok · ${base} · impresoras: ${impresoras.length} · respaldo: ${JSON.stringify(hacerRespaldo(true))}`);
+      const idioma = await ventana!.webContents.executeJavaScript('navigator.language + " " + new Date(2026, 11, 31).toLocaleDateString()');
+      console.log(`HUMO ok · ${base} · idioma: ${idioma} · impresoras: ${impresoras.length} · respaldo: ${JSON.stringify(hacerRespaldo(true))}`);
       app.quit();
     });
   }

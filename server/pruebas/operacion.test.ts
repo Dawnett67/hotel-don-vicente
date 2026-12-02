@@ -418,6 +418,28 @@ describe('estadía', () => {
     expect(stock.n).toBe(46);
   });
 
+  it('acepta una salida en el mismo minuto de la entrada: la pantalla envía la hora sin segundos', async () => {
+    const e = await entorno('2026-12-01T15:00:45');
+    await abrirCaja(e);
+    const titular = await cliente(e, {});
+    const { id } = await e.ok(e.recepcion('POST', '/estadias', { habitacion_id: e.habitacion('103').id, titular_id: titular, salida_prevista: '2026-12-02' }));
+    e.reloj.poner('2026-12-01T15:00:58');
+    const previa = await e.recepcion('GET', `/estadias/${id}/salida?salida=2026-12-01T15:00`);
+    expect(previa.status).toBe(200);
+    expect(previa.body.recargo).toBeNull();
+    const salida = await e.recepcion('POST', `/estadias/${id}/salida`, { salida: '2026-12-01T15:00', pagos: [{ forma_pago: 'efectivo', monto: 150000 }] });
+    expect(salida.status).toBe(200);
+  });
+
+  it('rechaza una hora de salida futura o anterior a la entrada', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const { id } = await e.ok(e.recepcion('POST', '/estadias', { habitacion_id: e.habitacion('103').id, titular_id: titular, salida_prevista: '2026-12-02' }));
+    e.reloj.poner('2026-12-01T18:00:00');
+    expect((await e.recepcion('GET', `/estadias/${id}/salida?salida=2026-12-01T19:00`)).status).toBe(400);
+    expect((await e.recepcion('GET', `/estadias/${id}/salida?salida=2026-12-01T14:00`)).status).toBe(400);
+  });
+
   it('una persona no puede estar alojada en dos habitaciones a la vez', async () => {
     const e = await entorno('2026-12-01T15:00:00');
     const titular = await cliente(e, {});

@@ -1,0 +1,603 @@
+/* ───────────────────────── Lista de reservas (prefijo res-) */
+.res-filtros {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.res-periodo {
+  gap: 6px;
+}
+.res-periodo .entrada {
+  width: 150px;
+}
+.res-busqueda {
+  width: 290px;
+}
+.res-panel {
+  overflow-x: auto;
+}
+.res-fecha {
+  white-space: nowrap;
+  font-weight: 560;
+}
+.res-cliente {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.res-nombre {
+  font-weight: 620;
+  max-width: 210px;
+}
+.res-sub {
+  font-size: var(--t-12);
+  font-weight: 400;
+  color: var(--tinta-2);
+  max-width: 220px;
+}
+.res-nota {
+  font-size: var(--t-12);
+}
+.res-chapa {
+  min-width: 40px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radio-s);
+  background: var(--fondo-2);
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-size: var(--t-14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.res-chapa.sin {
+  background: transparent;
+}
+.res-tipo-celda {
+  white-space: nowrap;
+}
+.res-panel .tabla th,
+.res-panel .tabla td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.res-panel .tabla th:first-child,
+.res-panel .tabla td:first-child {
+  padding-left: 14px;
+}
+.res-saldo {
+  font-weight: 650;
+}
+.res-acciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.res-acciones .btn-suave,
+.res-acciones .btn:not(.btn-fantasma) {
+  margin-right: 4px;
+}
+.res-pie {
+  margin-top: 10px;
+  font-size: var(--t-12);
+}
+.res-pie + .res-pie {
+  margin-top: 2px;
+}
+
+/* Selección de tipo y habitación en el panel de reserva */
+.res-tipos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.res-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 11px 8px;
+  text-align: left;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  transition:
+    background 0.12s,
+    box-shadow 0.12s;
+}
+.res-tipo:hover:not(:disabled) {
+  background: var(--fondo);
+}
+.res-tipo.elegido {
+  background: var(--bordo-50);
+  border-color: var(--bordo-700);
+  box-shadow: inset 0 0 0 1px var(--bordo-700);
+}
+.res-tipo:disabled {
+  cursor: not-allowed;
+  background: var(--fondo-2);
+}
+.res-tipo:disabled .res-tipo-nombre,
+.res-tipo:disabled .res-tipo-detalle {
+  color: var(--tinta-3);
+}
+.res-tipo-nombre {
+  font-weight: 620;
+  font-size: var(--t-13);
+}
+.res-tipo.elegido .res-tipo-nombre {
+  color: var(--bordo-800);
+}
+.res-tipo-detalle {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.res-tipo-cupo {
+  margin-top: 5px;
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--verde);
+  font-variant-numeric: tabular-nums;
+}
+.res-tipo-cupo.sin {
+  color: var(--tinta-3);
+  font-weight: 500;
+}
+.res-habs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.res-hab {
+  height: 30px;
+  min-width: 46px;
+  padding: 0 10px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
+  font-size: var(--t-13);
+  font-weight: 560;
+  color: var(--tinta-2);
+}
+.res-hab:hover {
+  background: var(--fondo-2);
+  color: var(--tinta);
+}
+.res-hab.elegida {
+  background: var(--bordo-700);
+  border-color: var(--bordo-700);
+  color: #fff;
+}
+.res-hab.elegida.ocupada {
+  background: var(--rojo-fondo);
+  border-color: var(--rojo-linea);
+  color: var(--rojo);
+  text-decoration: line-through;
+}
+
+/* ───────────────────────── Calendario por habitación (prefijo cal-) */
+.cal-periodo {
+  margin-left: 8px;
+  font-family: var(--fuente-titulo);
+  font-size: var(--t-16);
+  font-weight: 600;
+}
+.cal-ir {
+  gap: 6px;
+}
+.cal-ir .entrada {
+  width: 150px;
+}
+.cal-panel {
+  overflow: hidden;
+}
+.cal-marco {
+  overflow: auto;
+  max-height: calc(100vh - 236px);
+  min-height: 320px;
+}
+.cal {
+  --cal-rotulo: 200px;
+  position: relative;
+}
+.cal-fila {
+  display: grid;
+  grid-template-columns: var(--cal-rotulo) minmax(0, 1fr);
+  min-height: 40px;
+  border-bottom: 1px solid var(--linea);
+}
+.cal-pista {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cal-dias), minmax(0, 1fr));
+}
+.cal-rotulo {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--superficie);
+  border-right: 1px solid var(--linea);
+  padding: 0 12px;
+  min-width: 0;
+}
+
+/* Cabecera fija: meses, días y ocupación */
+.cal-fijo {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--superficie);
+  box-shadow: 0 1px 0 var(--linea-fuerte);
+}
+.cal-fijo .cal-rotulo {
+  z-index: 7;
+}
+.cal-fila-meses {
+  min-height: 24px;
+  border-bottom: 0;
+}
+.cal-mes {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: var(--t-12);
+  font-weight: 650;
+  color: var(--tinta-2);
+  border-left: 1px solid var(--linea);
+  /* clip y no hidden: hidden crearía un contenedor de desplazamiento y el nombre del mes dejaría de quedar fijo */
+  overflow: clip;
+  white-space: nowrap;
+}
+.cal-mes span::first-letter {
+  text-transform: uppercase;
+}
+.cal-mes:first-child {
+  border-left: 0;
+}
+.cal-mes span {
+  position: sticky;
+  left: calc(var(--cal-rotulo) + 8px);
+}
+.cal-fila-dias {
+  min-height: 42px;
+}
+.cal-rotulo-cabecera {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 7px;
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--tinta-2);
+}
+.cal-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-left: 1px solid var(--linea);
+  min-width: 0;
+}
+.cal-dia:first-child,
+.cal-ocupacion:first-child,
+.cal-celda:first-child {
+  border-left: 0;
+}
+.cal-dia-semana {
+  font-size: var(--t-11);
+  color: var(--tinta-3);
+  line-height: 1.1;
+}
+.cal-dia-numero {
+  font-size: var(--t-14);
+  font-weight: 650;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.cal-dia.cal-hoy .cal-dia-semana {
+  color: var(--bordo-700);
+  font-weight: 650;
+}
+.cal-dia.cal-hoy .cal-dia-numero {
+  min-width: 24px;
+  padding: 1px 5px;
+  border-radius: 20px;
+  background: var(--bordo-700);
+  color: #fff;
+  text-align: center;
+}
+.cal-fila-ocupacion {
+  min-height: 46px;
+  border-bottom: 0;
+  background: var(--fondo);
+}
+.cal-fila-ocupacion .cal-rotulo {
+  background: var(--fondo);
+}
+.cal-rotulo-ocupacion {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--tinta-2);
+  line-height: 1.3;
+}
+.cal-rotulo-detalle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--tinta-3);
+}
+.cal-ocupacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 3px;
+  border-left: 1px solid var(--linea);
+  min-width: 0;
+}
+.cal-ocupacion-pct {
+  font-size: var(--t-12);
+  font-weight: 650;
+  line-height: 1.1;
+}
+.cal-ocupacion-pct small {
+  font-weight: 500;
+  color: var(--tinta-3);
+  font-size: 10px;
+  margin-left: 1px;
+}
+.cal-ocupacion-medidor {
+  width: 76%;
+  max-width: 44px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--fondo-3);
+  overflow: hidden;
+}
+.cal-ocupacion-medidor span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bordo-600);
+}
+.cal-ocupacion-personas {
+  font-size: var(--t-11);
+  color: var(--tinta-2);
+  line-height: 1.1;
+}
+
+/* Grupos y filas de habitación */
+.cal-grupo {
+  position: relative;
+  height: 28px;
+  background: var(--fondo-2);
+  border-bottom: 1px solid var(--linea);
+}
+.cal-grupo span {
+  position: sticky;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-2);
+  white-space: nowrap;
+}
+.cal-hab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cal-hab-numero {
+  min-width: 34px;
+  font-family: var(--fuente-titulo);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+.cal-hab-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.cal-hab-tipo {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.cal-hab-tipo-solo {
+  font-size: var(--t-13);
+  font-weight: 620;
+}
+.cal-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-11);
+  font-weight: 620;
+  white-space: nowrap;
+}
+.cal-estado.libre {
+  color: var(--verde);
+}
+.cal-estado.ocupada {
+  color: var(--bordo-700);
+}
+.cal-estado.reservada {
+  color: var(--ambar);
+}
+.cal-estado.limpieza {
+  color: var(--azul);
+}
+.cal-estado.fuera_servicio {
+  color: var(--gris);
+}
+
+.cal-celda {
+  border: 0;
+  border-left: 1px solid var(--linea);
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+  border-radius: 0;
+}
+.cal-celda.cal-finde,
+.cal-dia.cal-finde {
+  background: var(--fondo);
+}
+.cal-celda.cal-hoy,
+.cal-ocupacion.cal-hoy {
+  background: var(--bordo-50);
+}
+.cal-celda-libre {
+  position: relative;
+  cursor: pointer;
+}
+.cal-celda-libre:disabled {
+  cursor: default;
+}
+.cal-celda-libre:not(:disabled):hover {
+  background: var(--bordo-100);
+}
+.cal-celda-libre:not(:disabled):hover::after {
+  content: '+';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bordo-700);
+}
+.cal-celda-libre:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--bordo-400);
+}
+
+/* Barras */
+.cal-barra {
+  position: absolute;
+  z-index: 2;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  font-size: var(--t-12);
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: filter 0.12s;
+}
+.cal-barra:hover {
+  filter: brightness(0.95);
+}
+.cal-barra {
+  container-type: inline-size;
+}
+.cal-barra-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-barra-personas {
+  flex: none;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.cal-barra-iniciales {
+  display: none;
+  flex: 1;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+/* En barras cortas no entra el nombre: quedan las iniciales, y en las que apenas asoman, nada.
+   Las medidas son del espacio interior de la barra, sin su relleno. */
+@container (max-width: 62px) {
+  .cal-barra-personas {
+    display: none;
+  }
+}
+@container (max-width: 38px) {
+  .cal-barra-nombre {
+    display: none;
+  }
+  .cal-barra-iniciales {
+    display: block;
+  }
+}
+@container (max-width: 14px) {
+  .cal-barra-iniciales {
+    display: none;
+  }
+}
+.cal-barra-activa {
+  background: var(--bordo-200);
+  color: var(--bordo-900);
+}
+.cal-barra-finalizada {
+  background: var(--fondo-3);
+  color: var(--tinta-2);
+}
+.cal-barra-reserva {
+  background: var(--ambar-fondo);
+  color: #6b4409;
+  box-shadow: inset 0 0 0 1px var(--ambar-linea);
+}
+.cal-corta-izq {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.cal-corta-der {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.cal-leyenda {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--linea);
+  background: var(--fondo);
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.cal-leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-muestra {
+  width: 22px;
+  height: 12px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.cal-leyenda-ayuda {
+  margin-left: auto;
+  color: var(--tinta-3);
+}
+
+@media print {
+  .cal-marco {
+    max-height: none;
+    overflow: visible;
+  }
+}

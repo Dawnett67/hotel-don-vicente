@@ -70,10 +70,12 @@ export function BuscadorCliente({ alElegir, excluir = [], placeholder, breve, au
             setAbierto(true);
             setActivo(0);
           }}
-          onFocus={() => setAbierto(true)}
+          onClick={() => setAbierto(true)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
               e.preventDefault();
+              // la lista se abre al escribir, al hacer clic o con la flecha: al recibir el foco taparía el formulario
+              if (!abierto) return setAbierto(true);
               setActivo((a) => Math.min(a + 1, lista.length));
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();

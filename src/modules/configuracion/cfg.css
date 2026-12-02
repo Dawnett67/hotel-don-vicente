@@ -1,0 +1,345 @@
+/* Configuración: navegación secundaria a la izquierda y la sección elegida a la derecha */
+.cfg {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.cfg-nav {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cfg-nav-grupo > span {
+  display: block;
+  padding: 0 9px 5px;
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tinta-3);
+}
+.cfg-nav a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: var(--radio);
+  color: var(--tinta-2);
+  font-size: var(--t-13);
+  font-weight: 540;
+  margin-bottom: 1px;
+}
+.cfg-nav a:hover {
+  background: var(--fondo-2);
+  color: var(--tinta);
+  text-decoration: none;
+}
+.cfg-nav a.activa {
+  background: var(--bordo-50);
+  color: var(--bordo-800);
+  font-weight: 620;
+}
+.cfg-nav a.activa svg {
+  color: var(--bordo-700);
+}
+
+/* Sección */
+.cfg-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.cfg-seccion-cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--linea);
+}
+.cfg-seccion-cabecera p {
+  color: var(--tinta-2);
+  font-size: var(--t-13);
+  margin-top: 3px;
+  max-width: 640px;
+}
+.cfg-angosta {
+  max-width: 760px;
+}
+
+/* Formulario en bloques con título a la izquierda */
+.cfg-bloque {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px;
+}
+.cfg-bloque + .cfg-bloque {
+  border-top: 1px solid var(--linea);
+}
+.cfg-bloque-titulo h3 {
+  font-size: var(--t-14);
+}
+.cfg-bloque-titulo p {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.cfg-pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--linea);
+  background: var(--fondo);
+  border-radius: 0 0 var(--radio-l) var(--radio-l);
+}
+.cfg-pie .cfg-sin-guardar {
+  margin-right: auto;
+  font-size: var(--t-12);
+  color: var(--ambar);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cfg-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1280px) {
+  .cfg-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tabla de catálogo */
+.cfg-tabla-vacia {
+  padding: 8px 0;
+}
+.cfg-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.cfg-estado .interruptor {
+  gap: 0;
+}
+.cfg-nombre {
+  font-weight: 600;
+}
+.cfg-sub {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+
+/* Vista previa del ticket (80 mm ≈ 302 px) */
+.cfg-ticket-marco {
+  background: var(--fondo-2);
+  border-radius: var(--radio-l);
+  padding: 20px 16px;
+  display: flex;
+  justify-content: center;
+}
+.cfg-ticket {
+  width: 290px;
+  background: #fff;
+  color: #000;
+  padding: 16px 14px 18px;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 1px 3px rgba(42, 36, 34, 0.12);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cfg-ticket.angosto {
+  width: 210px;
+  font-size: 11px;
+}
+.cfg-ticket img {
+  max-width: 62%;
+  max-height: 96px;
+  margin: 0 auto 8px;
+  display: block;
+}
+.cfg-ticket .cfg-ticket-nombre {
+  font-weight: 700;
+  font-size: 14px;
+}
+.cfg-ticket hr {
+  border: 0;
+  border-top: 1px dashed #000;
+  margin: 9px 0;
+}
+.cfg-ticket .cfg-ticket-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.cfg-ticket .cfg-ticket-pie {
+  white-space: pre-line;
+}
+
+/* Logo */
+.cfg-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.cfg-logo-vista {
+  width: 132px;
+  height: 96px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  flex: none;
+}
+.cfg-logo-vista img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Ejemplo de recargo de salida */
+.cfg-ejemplo td:first-child {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  width: 64px;
+}
+.cfg-ejemplo td {
+  white-space: nowrap;
+}
+.cfg-nota-ejemplo {
+  padding: 9px 12px;
+  border-top: 1px solid var(--linea);
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+.cfg-prueba {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--linea);
+  background: var(--fondo);
+  border-radius: 0 0 var(--radio-l) var(--radio-l);
+  font-size: var(--t-13);
+}
+.cfg-prueba .entrada {
+  width: 84px;
+}
+
+/* Matriz de tarifas */
+.cfg-tarifas-desliza {
+  overflow-x: auto;
+}
+.cfg-tarifas th,
+.cfg-tarifas td {
+  padding: 7px 5px;
+}
+.cfg-tarifas th:first-child,
+.cfg-tarifas td:first-child {
+  padding-left: 14px;
+}
+.cfg-tarifas th:last-child,
+.cfg-tarifas td:last-child {
+  padding-right: 14px;
+}
+.cfg-tarifas th {
+  vertical-align: bottom;
+}
+.cfg-tarifas th.cfg-adicional {
+  white-space: normal;
+  line-height: 1.25;
+}
+.cfg-tarifas .entrada {
+  width: 88px;
+  padding: 0 8px;
+  font-size: var(--t-13);
+}
+.cfg-tarifas .cfg-fuera {
+  text-align: center;
+  color: var(--linea-fuerte);
+}
+.cfg-tarifas .cfg-adicional {
+  border-left: 1px solid var(--linea);
+  padding-left: 12px;
+}
+.cfg-tarifas tr.cfg-cambiada td:first-child .cfg-nombre::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ambar);
+  margin-left: 7px;
+  vertical-align: middle;
+}
+
+/* Cotización del día */
+.cfg-cotizaciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.cfg-cotizacion {
+  padding: 14px 16px;
+  border-left: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cfg-cotizacion:first-child {
+  border-left: 0;
+}
+
+.cfg-proveedor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cfg-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  cursor: pointer;
+  background: var(--superficie);
+}
+.cfg-opcion:hover {
+  background: var(--fondo);
+}
+.cfg-opcion.elegida {
+  background: var(--bordo-50);
+  border-color: var(--linea-fuerte);
+}
+.cfg-opcion input {
+  margin: 3px 0 0;
+  accent-color: var(--bordo-700);
+}
+.cfg-opcion strong {
+  display: block;
+  font-weight: 620;
+  font-size: var(--t-13);
+}
+.cfg-opcion span {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}

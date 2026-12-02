@@ -1,0 +1,167 @@
+/* Auditoría (prefijo aud-) */
+.aud-filtros {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.aud-rango {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tinta-3);
+}
+.aud-rango .entrada {
+  width: 142px;
+}
+.aud-filtros .selector {
+  width: 168px;
+}
+.aud-buscar {
+  flex: 1;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.aud-tabla td {
+  vertical-align: top;
+}
+.aud-tabla tbody tr.aud-fila.clic:hover td,
+.aud-tabla tbody tr.aud-fila.aud-abierta td {
+  background: var(--fondo);
+}
+.aud-tabla tbody tr.aud-fila.aud-abierta td {
+  border-bottom-color: transparent;
+}
+.aud-flecha {
+  width: 34px;
+  padding-right: 0 !important;
+  color: var(--tinta-3);
+}
+.aud-flecha svg {
+  display: block;
+  margin-top: 2px;
+  transition: transform 0.14s;
+}
+.aud-abierta .aud-flecha svg {
+  transform: rotate(90deg);
+  color: var(--bordo-700);
+}
+.aud-fecha {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.aud-fecha small {
+  display: block;
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+.aud-entidad {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.aud-sub {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+  font-weight: 500;
+}
+.aud-descripcion {
+  max-width: 440px;
+}
+.aud-motivo {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  margin-top: 2px;
+}
+.aud-motivo b {
+  font-weight: 620;
+}
+
+/* Fila expandida: valor anterior y valor nuevo, campo por campo */
+.aud-tabla tbody tr.aud-detalle td {
+  background: var(--fondo);
+  padding: 0 12px 14px 46px;
+}
+.aud-diff {
+  width: 100%;
+  max-width: 900px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  font-size: var(--t-13);
+  overflow: hidden;
+}
+.aud-diff th {
+  text-align: left;
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--tinta-2);
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--superficie) !important;
+  border-radius: 0 !important;
+}
+.aud-diff td {
+  padding: 7px 12px !important;
+  background: var(--superficie) !important;
+  border-bottom: 1px solid var(--linea);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.aud-diff tr:last-child td {
+  border-bottom: 0;
+}
+.aud-diff .aud-campo {
+  width: 210px;
+  color: var(--tinta-2);
+}
+/* Lo que cambió: fondo ámbar suave en toda la fila, y además una marca con texto, no solo color */
+.aud-diff tr.aud-cambio td {
+  background: var(--ambar-fondo) !important;
+}
+.aud-diff tr.aud-cambio .aud-campo {
+  color: var(--tinta);
+  font-weight: 620;
+}
+.aud-diff tr.aud-cambio .aud-antes {
+  color: var(--tinta-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--tinta-3);
+}
+.aud-diff tr.aud-cambio .aud-despues {
+  font-weight: 650;
+}
+.aud-diff tr.aud-igual td {
+  color: var(--tinta-3);
+}
+.aud-marca {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ambar);
+}
+.aud-pie-detalle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.aud-paginas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--linea);
+  font-size: var(--t-13);
+  color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}

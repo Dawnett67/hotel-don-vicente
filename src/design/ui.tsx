@@ -68,12 +68,23 @@ interface PropsCampo {
   children: ReactNode | ((id: string) => ReactNode);
 }
 
+/**
+ * Id del campo que rodea a un control. Los controles lo toman solos si no reciben `id` ni `aria-label`,
+ * así el rótulo queda siempre asociado a su entrada (lectores de pantalla y clic en el rótulo).
+ */
+const IdDeCampo = createContext<string | undefined>(undefined);
+
+function useIdDeCampo(props: { id?: string; 'aria-label'?: string }): string | undefined {
+  const delCampo = useContext(IdDeCampo);
+  return props.id ?? (props['aria-label'] ? undefined : delCampo);
+}
+
 export function Campo({ rotulo, ayuda, error, className, children }: PropsCampo) {
   const id = useId();
   return (
     <div className={unir('campo', className)}>
       {rotulo && <label htmlFor={id}>{rotulo}</label>}
-      {typeof children === 'function' ? children(id) : children}
+      <IdDeCampo.Provider value={id}>{typeof children === 'function' ? children(id) : children}</IdDeCampo.Provider>
       {error ? <span className="error">{error}</span> : ayuda ? <span className="ayuda">{ayuda}</span> : null}
     </div>
   );
@@ -83,15 +94,17 @@ export const Entrada = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInpu
   { className, ...resto },
   ref,
 ) {
-  return <input ref={ref} className={unir('entrada', className)} {...resto} />;
+  const id = useIdDeCampo(resto);
+  return <input ref={ref} className={unir('entrada', className)} {...resto} id={id} />;
 });
 
 export const Selector = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Selector(
   { className, children, ...resto },
   ref,
 ) {
+  const id = useIdDeCampo(resto);
   return (
-    <select ref={ref} className={unir('selector', className)} {...resto}>
+    <select ref={ref} className={unir('selector', className)} {...resto} id={id}>
       {children}
     </select>
   );
@@ -101,7 +114,8 @@ export const Area = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLT
   { className, ...resto },
   ref,
 ) {
-  return <textarea ref={ref} className={unir('area', className)} {...resto} />;
+  const id = useIdDeCampo(resto);
+  return <textarea ref={ref} className={unir('area', className)} {...resto} id={id} />;
 });
 
 /** Campo con rótulo y entrada en un solo componente, para los formularios comunes. */
@@ -144,6 +158,7 @@ export function EntradaMonto({
   decimales?: number;
 }) {
   const [texto, setTexto] = useState<string | null>(null);
+  const id = useIdDeCampo(resto);
   const mostrado =
     texto ??
     (valor == null
@@ -172,6 +187,7 @@ export function EntradaMonto({
       onBlur={() => setTexto(null)}
       onFocus={(e) => e.target.select()}
       {...resto}
+      id={id}
     />
   );
   if (!prefijo) return entrada;

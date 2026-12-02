@@ -785,7 +785,10 @@ export interface DatosCheckout {
 
 function fijarSalida(ctx: Ctx, e: Estadia, salida: string | null | undefined): string {
   const ahora = ctx.ahora();
-  const hora = salida ? (salida.length === 16 ? `${salida}:00` : salida) : ahora;
+  let hora = salida ? (salida.length === 16 ? `${salida}:00` : salida) : ahora;
+  // La pantalla envía la hora sin segundos. Dentro del mismo minuto de la entrada se toma la hora exacta de entrada,
+  // para que un check-out inmediato no quede "antes" del check-in.
+  if (hora < e.entrada && hora.slice(0, 16) === e.entrada.slice(0, 16)) hora = e.entrada;
   if (hora > ahora) throw invalido('La hora de salida no puede ser futura');
   if (hora < e.entrada) throw invalido('La hora de salida no puede ser anterior a la entrada');
   return hora;

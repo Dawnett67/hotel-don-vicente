@@ -18,6 +18,8 @@ import { deIso, fechaLocal, isoLocal, relojFijo } from '../server/nucleo/reloj';
 import * as caja from '../server/services/caja';
 import * as clientes from '../server/services/clientes';
 import * as estadias from '../server/services/estadias';
+import * as gastos from '../server/services/gastos';
+import * as inventario from '../server/services/inventario';
 import * as reservas from '../server/services/reservas';
 import { cambiarEstadoHabitacion } from '../server/services/tablero';
 
@@ -97,7 +99,9 @@ const idsClientes: number[] = [];
 let documento = 1_200_000;
 
 function nuevoCliente(opciones: { nino?: boolean } = {}): number {
-  const anio = opciones.nino ? entre(2017, 2025) : entre(1956, 2004);
+  // los niños nacen antes del año simulado, para que la fecha nunca sea futura
+  const anioActual = Number(ctx.hoy().slice(0, 4));
+  const anio = opciones.nino ? entre(anioActual - 9, anioActual - 1) : entre(1956, 2004);
   const tipo = opciones.nino ? null : pesos<number | null>([[null, 70], [tipoCliente('Particular'), 14], [tipoCliente('Frecuente'), 10], [tipoCliente('Empresa'), 6]]);
   const id = clientes.crearCliente(ctx, {
     nombre: elegir(NOMBRES),
@@ -212,7 +216,7 @@ function cerrarCajaAbierta() {
   const abierta = ctx.caja();
   if (!abierta) return;
   const { arqueo } = caja.detalleCaja(ctx, abierta.id);
-  const contado = Object.fromEntries(arqueo.efectivo.map((e) => [e.moneda, e.moneda === 'PYG' && azar() < 0.12 ? Math.max(0, e.esperado + elegir([-5000, -2000, 1000, 5000])) : e.esperado]));
+  const contado = Object.fromEntries(arqueo.efectivo.map((e) => [e.moneda, Math.max(0, e.moneda === 'PYG' && azar() < 0.12 ? e.esperado + elegir([-5000, -2000, 1000, 5000]) : e.esperado)]));
   caja.cerrarCaja(ctx, { contado });
 }
 
@@ -306,7 +310,116 @@ function eventosDelDia(fecha: string): Evento[] {
     });
   }
 
+  eventos.push(...eventosDeAdministracion(fecha, semana));
+
   return eventos.sort((a, b) => a.hora.localeCompare(b.hora));
+}
+
+// ───────────── Gastos del hotel e inventario (RF-41 a RF-43)
+
+const categoriasGasto = new Map(db.all<{ id: number; nombre: string }>('SELECT id, nombre FROM categorias_gasto').map((c) => [c.nombre, c.id]));
+const redondo = (n: number, paso = 5000) => Math.round(n / paso) * paso;
+
+function gasto(fecha: string, categoria: string, monto: number, descripcion: string, proveedor: string | null, deCaja = false) {
+  gastos.crearGasto(admin, {
+    fecha,
+    categoria_id: categoriasGasto.get(categoria)!,
+    monto,
+    descripcion,
+    proveedor,
+    forma_pago: deCaja ? 'efectivo' : 'transferencia',
+    de_caja: deCaja && !!admin.caja(),
+  });
+}
+
+function eventosDeAdministracion(fecha: string, semana: number): Evento[] {
+  const eventos: Evento[] = [];
+  const dia = Number(fecha.slice(8));
+  const mesTexto = new Intl.DateTimeFormat('es', { month: 'long' }).format(new Date(`${fecha}T12:00:00`));
+
+  if (dia === 5) {
+    eventos.push({
+      hora: '10:10',
+      hacer: () => {
+        gasto(fecha, 'Servicios', redondo(1_700_000 + azar() * 900_000), `Energía eléctrica de ${mesTexto}`, 'ANDE');
+        gasto(fecha, 'Servicios', redondo(360_000 + azar() * 160_000), `Agua corriente de ${mesTexto}`, 'ESSAP');
+        gasto(fecha, 'Servicios', 290_000, 'Internet y telefonía', 'Tigo');
+      },
+    });
+  }
+  if (dia === 12) eventos.push({ hora: '10:20', hacer: () => gasto(fecha, 'Impuestos', redondo(650_000 + azar() * 500_000), 'IVA y patente comercial', 'DNIT') });
+  if (dia === 28) {
+    eventos.push({
+      hora: '11:00',
+      hacer: () => {
+        for (const persona of ['María Benítez', 'Carlos Giménez', 'Lucía Duarte']) gasto(fecha, 'Sueldos', 2_900_000, `Sueldo de recepción · ${persona}`, null);
+        gasto(fecha, 'Sueldos', 5_600_000, 'Sueldos del personal de limpieza (2)', null);
+      },
+    });
+  }
+  // Lavandería: todos los jueves, en efectivo de la caja
+  if (semana === 4) eventos.push({ hora: '10:40', hacer: () => gasto(fecha, 'Lavandería', redondo(190_000 + azar() * 140_000), 'Lavado de sábanas y toallas', 'Lavandería San Blas', true) });
+  // Mantenimiento: de vez en cuando
+  if (azar() < 0.06) {
+    const [descripcion, base] = elegir<[string, number]>([
+      ['Reparación de aire acondicionado', 380_000],
+      ['Cambio de cerradura', 120_000],
+      ['Plomería en baño', 180_000],
+      ['Pintura de pasillo', 450_000],
+      ['Focos y materiales eléctricos', 85_000],
+      ['Servicio técnico del televisor', 150_000],
+    ]);
+    eventos.push({ hora: '11:20', hacer: () => gasto(fecha, 'Mantenimiento', redondo(base * (0.8 + azar() * 0.5)), descripcion, null, base < 200_000) });
+  }
+
+  // Lunes: se repone el frigobar que quedó bajo y se registra la compra
+  if (semana === 1) {
+    eventos.push({
+      hora: '09:15',
+      hacer: () => {
+        let costo = 0;
+        const precios = new Map(db.all<{ articulo_id: number; precio: number }>('SELECT articulo_id, precio FROM productos WHERE articulo_id IS NOT NULL').map((p) => [p.articulo_id, p.precio]));
+        for (const a of inventario.listarArticulos(admin)) {
+          if (a.categoria !== 'Frigobar' || a.stock > 24) continue;
+          const unitario = redondo((precios.get(a.id) ?? 5000) * 0.55, 100);
+          inventario.registrarMovimientoStock(admin, a.id, { tipo: 'entrada', cantidad: 48, costo_unitario: unitario, motivo: 'Compra semanal' });
+          costo += 48 * unitario;
+        }
+        if (costo > 0) gasto(fecha, 'Compras de frigobar', costo, 'Reposición semanal de bebidas y snacks', 'Distribuidora del Este');
+      },
+    });
+  }
+  // Domingo: lo que se usó en las habitaciones durante la semana
+  if (semana === 0) {
+    eventos.push({
+      hora: '16:30',
+      hacer: () => {
+        const uso: Record<string, number> = { 'Jabón de tocador': entre(30, 55), 'Shampoo en sachet': entre(30, 55), 'Papel higiénico': entre(22, 36), Detergente: entre(2, 4), Lavandina: entre(2, 4), 'Bolsas de residuos': entre(1, 3) };
+        for (const a of inventario.listarArticulos(admin)) {
+          const cantidad = Math.min(uso[a.nombre] ?? 0, a.stock);
+          if (cantidad > 0) inventario.registrarMovimientoStock(admin, a.id, { tipo: 'salida', cantidad, motivo: 'Uso de la semana en habitaciones' });
+        }
+      },
+    });
+  }
+  // Días 1 y 15: compra de artículos de limpieza y amenities
+  if (dia === 1 || dia === 15) {
+    eventos.push({
+      hora: '09:40',
+      hacer: () => {
+        const compra: Record<string, [number, number]> = { 'Jabón de tocador': [150, 900], 'Shampoo en sachet': [150, 700], 'Papel higiénico': [96, 1800], Detergente: [10, 9000], Lavandina: [10, 6500], 'Bolsas de residuos': [8, 12000] };
+        let costo = 0;
+        for (const a of inventario.listarArticulos(admin)) {
+          const [cantidad, unitario] = compra[a.nombre] ?? [0, 0];
+          if (!cantidad || a.stock > cantidad) continue;
+          inventario.registrarMovimientoStock(admin, a.id, { tipo: 'entrada', cantidad, costo_unitario: unitario, motivo: 'Compra quincenal' });
+          costo += cantidad * unitario;
+        }
+        if (costo > 0) gasto(fecha, 'Limpieza', costo, 'Artículos de limpieza y amenities', 'Mayorista El Constructor');
+      },
+    });
+  }
+  return eventos;
 }
 
 console.log(`Generando ${DIAS} días de operación, del ${inicio} al ${hoyReal}…`);
@@ -361,10 +474,20 @@ db.tx(() => {
   if (enCasa[0]) db.run("UPDATE clientes SET fecha_nacimiento = '1984-' || ? WHERE id = ?", hoyReal.slice(5), enCasa[0]);
 });
 
+// Inventario de hoy: algunos artículos por reponer, para ver los avisos
+db.tx(() => {
+  const dejarEn: Record<string, number> = { 'Maní salado': 5, 'Bebida energizante': 0, Lavandina: 4, 'Bolsas de residuos': 3 };
+  for (const a of inventario.listarArticulos(admin)) {
+    const objetivo = dejarEn[a.nombre];
+    if (objetivo == null || a.stock <= objetivo) continue;
+    inventario.registrarMovimientoStock(admin, a.id, { tipo: 'ajuste', cantidad: objetivo - a.stock, motivo: 'Conteo físico de fin de mes' });
+  }
+});
+
 const total = (tabla: string) => db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`)!.n;
 console.log(
   `Listo en ${((Date.now() - t0) / 1000).toFixed(1)} s: ${total('clientes')} clientes, ${total('estadias')} estadías, ${total('reservas')} reservas, ` +
-    `${total('movimientos')} movimientos de caja, ${total('cajas')} turnos de caja.${errores ? ` (${errores} operaciones omitidas)` : ''}`,
+    `${total('movimientos')} movimientos de caja, ${total('cajas')} turnos de caja, ${total('gastos')} gastos.${errores ? ` (${errores} operaciones omitidas)` : ''}`,
 );
 console.log('Usuarios: admin / admin123 · recepcion / recepcion123');
 db.cerrar();

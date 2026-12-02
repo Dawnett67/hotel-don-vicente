@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 (async () => {
   const [, , salida, ruta = '/', usuario = 'admin', ancho = '1440', alto = '900', ...acciones] = process.argv;
   const base = process.env.BASE ?? 'http://localhost:5173';
-  const navegador = await chromium.launch({ args: ['--lang=es-419'] });
+  const navegador = await chromium.launch({ args: ['--lang=es'] });
   const pagina = await navegador.newPage({ viewport: { width: +ancho, height: +alto }, deviceScaleFactor: Number(process.env.ESCALA ?? 1), locale: 'es-PY' });
   const errores = [];
   pagina.on('pageerror', (e) => errores.push(`pageerror: ${e.message}`));

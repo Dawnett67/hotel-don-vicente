@@ -1,0 +1,239 @@
+/* Gastos (prefijo gas-) */
+.gas-pestanas {
+  margin-bottom: 16px;
+}
+.gas-mes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gas-mes-nombre {
+  min-width: 168px;
+  text-align: center;
+  font-family: var(--fuente-titulo);
+  font-size: var(--t-16);
+  font-weight: 600;
+}
+.gas-filtros {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.gas-descripcion {
+  font-weight: 600;
+}
+.gas-sub {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+.gas-pago {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.gas-anulado td {
+  color: var(--tinta-3);
+}
+.gas-anulado .gas-monto {
+  text-decoration: line-through;
+}
+.gas-monto {
+  font-weight: 620;
+}
+.gas-cifras {
+  margin-bottom: 18px;
+}
+
+/* ── Reporte mensual */
+.gas-reporte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .gas-reporte {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Leyenda: siempre presente porque hay dos series (el mes y el anterior) */
+.gas-leyenda {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.gas-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gas-muestra {
+  width: 14px;
+  height: 8px;
+  border-radius: 0 3px 3px 0;
+  background: var(--bordo-700);
+}
+.gas-muestra.gas-previo {
+  height: 4px;
+  background: var(--tinta-3);
+}
+
+/* Barras horizontales ordenadas de mayor a menor, un solo tono. El texto nunca lleva el color de la serie. */
+.gas-categorias {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.gas-categoria {
+  display: grid;
+  grid-template-columns: 172px minmax(80px, 1fr) 132px 150px;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--linea);
+}
+.gas-categoria:last-child {
+  border-bottom: 0;
+}
+.gas-categoria:hover {
+  background: var(--fondo);
+}
+.gas-categoria-nombre {
+  font-weight: 620;
+  font-size: var(--t-13);
+}
+.gas-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* la línea de base a la izquierda */
+  border-left: 1px solid var(--linea-fuerte);
+  padding: 2px 0;
+}
+.gas-barra {
+  height: 12px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--bordo-700);
+  transition: width 0.25s ease-out;
+}
+.gas-barra.gas-previo {
+  height: 5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tinta-3);
+}
+.gas-barra.gas-cero {
+  background: transparent;
+}
+.gas-valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gas-valor strong {
+  display: block;
+  font-weight: 650;
+  font-size: var(--t-13);
+}
+.gas-valor span {
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}
+.gas-comparacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+.gas-total-fila {
+  display: grid;
+  grid-template-columns: 172px minmax(80px, 1fr) 132px 150px;
+  gap: 16px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--linea-fuerte);
+  background: var(--fondo);
+  border-radius: 0 0 var(--radio-l) var(--radio-l);
+  font-weight: 650;
+  font-size: var(--t-13);
+}
+
+/* Columnas de los últimos seis meses: el mes consultado en bordó, el resto en gris */
+.gas-meses {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: end;
+  gap: 2px;
+  height: 140px;
+  padding: 14px 12px 0;
+  border-bottom: 1px solid var(--linea-fuerte);
+}
+.gas-columna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.gas-columna > i {
+  display: block;
+  width: 22px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--linea-fuerte);
+  transition: background 0.12s;
+}
+.gas-columna:hover > i {
+  background: var(--tinta-3);
+}
+.gas-columna.gas-actual > i {
+  background: var(--bordo-700);
+}
+.gas-meses-rotulos {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  padding: 6px 12px 12px;
+  text-align: center;
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.gas-meses-rotulos .gas-actual {
+  color: var(--tinta);
+  font-weight: 650;
+}
+.gas-meses-rotulos small {
+  display: block;
+  font-size: var(--t-11);
+  color: var(--tinta-3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.gas-titulo-impresion {
+  margin-bottom: 14px;
+}
+@media print {
+  .gas-reporte {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gas-categoria:hover {
+    background: transparent;
+  }
+  .gas-barra,
+  .gas-columna > i,
+  .gas-muestra {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
