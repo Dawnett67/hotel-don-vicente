@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    # Temporal: primera generación del instalador desde la rama de desarrollo. Se quita al terminar.
+    branches: ['claude/pensive-pasteur-uihcv2']
 
 jobs:
   instalador:
