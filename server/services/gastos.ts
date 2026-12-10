@@ -118,18 +118,14 @@ export function crearGasto(ctx: Ctx, d: DatosGasto): Gasto {
   });
 }
 
-/** Corrige un gasto. Lo que ya salió de la caja (monto, fecha y forma de pago) no se cambia: se anula y se carga de nuevo. */
-export function editarGasto(ctx: Ctx, id: number, d: Partial<Omit<DatosGasto, 'de_caja'>>): Gasto {
+/**
+ * Corrige cualquier dato de un gasto. Si se pagó con efectivo de la caja abierta, el egreso del turno se corrige con él.
+ * Si esa caja ya cerró, el cierre no se modifica y se avisa.
+ */
+export function editarGasto(ctx: Ctx, id: number, d: Partial<Omit<DatosGasto, 'de_caja'>>): Gasto & { aviso: string | null } {
   ctx.exigirAdmin();
   const antes = obtenerGasto(ctx, id);
   if (antes.anulado) throw conflicto('El gasto está anulado');
-  const cambiaDinero =
-    (d.monto !== undefined && d.monto !== antes.monto) ||
-    (d.fecha !== undefined && d.fecha !== antes.fecha) ||
-    (d.forma_pago !== undefined && d.forma_pago !== antes.forma_pago);
-  if (antes.de_caja && cambiaDinero) {
-    throw invalido('Este gasto se pagó de la caja: el monto, la fecha y la forma de pago no se pueden cambiar. Anúlelo y regístrelo de nuevo.');
-  }
   const nuevo = {
     fecha: d.fecha ?? antes.fecha,
     categoria_id: d.categoria_id ?? antes.categoria_id,
@@ -139,11 +135,27 @@ export function editarGasto(ctx: Ctx, id: number, d: Partial<Omit<DatosGasto, 'd
     forma_pago: d.forma_pago ?? antes.forma_pago,
   };
   validar(ctx, nuevo);
-  ctx.db.actualizar('gastos', id, nuevo);
-  const despues = obtenerGasto(ctx, id);
-  const resumen = (g: Gasto) => ({ fecha: g.fecha, categoria: g.categoria, monto: g.monto, descripcion: g.descripcion, proveedor: g.proveedor, forma_pago: g.forma_pago });
-  ctx.auditar({ accion: 'editar', entidad: 'gasto', entidad_id: id, descripcion: despues.descripcion, antes: resumen(antes), despues: resumen(despues) });
-  return despues;
+  if (antes.de_caja && nuevo.forma_pago !== 'efectivo') {
+    throw invalido('Este gasto se pagó con efectivo de la caja. Para cambiar la forma de pago, anúlelo y regístrelo de nuevo.');
+  }
+  return ctx.db.tx(() => {
+    let aviso: string | null = null;
+    if (antes.movimiento_id) {
+      const m = ctx.db.get<{ caja_id: number; anulado: number }>('SELECT caja_id, anulado FROM movimientos WHERE id = ?', antes.movimiento_id);
+      if (m && !m.anulado) {
+        if (ctx.caja()?.id === m.caja_id) {
+          ctx.db.run('UPDATE movimientos SET monto = ?, monto_gs = ?, descripcion = ? WHERE id = ?', nuevo.monto, nuevo.monto, nuevo.descripcion, antes.movimiento_id);
+        } else if (nuevo.monto !== antes.monto) {
+          aviso = 'El gasto quedó corregido. El egreso de la caja de ese turno conserva el monto original, porque esa caja ya se cerró.';
+        }
+      }
+    }
+    ctx.db.actualizar('gastos', id, nuevo);
+    const despues = obtenerGasto(ctx, id);
+    const resumen = (g: Gasto) => ({ fecha: g.fecha, categoria: g.categoria, monto: g.monto, descripcion: g.descripcion, proveedor: g.proveedor, forma_pago: g.forma_pago });
+    ctx.auditar({ accion: 'editar', entidad: 'gasto', entidad_id: id, descripcion: despues.descripcion, antes: resumen(antes), despues: resumen(despues) });
+    return { ...despues, aviso };
+  });
 }
 
 /**

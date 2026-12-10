@@ -468,4 +468,27 @@ CREATE INDEX comprobantes_estadia ON comprobantes(estadia_id);
 CREATE INDEX comprobantes_fecha ON comprobantes(fecha);
 `,
   },
+  {
+    id: 2,
+    nombre: 'descuento por monto fijo y descuento elegido por estadía',
+    sql: `
+-- El descuento puede ser un porcentaje (descuento_pct) o un monto fijo por noche (descuento_monto).
+ALTER TABLE tipos_cliente ADD COLUMN descuento_modo TEXT NOT NULL DEFAULT 'porcentaje' CHECK (descuento_modo IN ('porcentaje','monto'));
+ALTER TABLE tipos_cliente ADD COLUMN descuento_monto INTEGER NOT NULL DEFAULT 0 CHECK (descuento_monto >= 0);
+ALTER TABLE estadias ADD COLUMN descuento_modo TEXT NOT NULL DEFAULT 'porcentaje';
+ALTER TABLE estadias ADD COLUMN descuento_monto INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE estadias ADD COLUMN descuento_tipo_id INTEGER REFERENCES tipos_cliente(id);
+
+-- Instalaciones ya en uso: se quita "Particular" (no descontaba nada) y el descuento queda para vendedores.
+-- Los tipos que algún cliente todavía usa no se tocan; el administrador decide desde Configuración.
+UPDATE clientes SET tipo_cliente_id = NULL
+ WHERE tipo_cliente_id IN (SELECT id FROM tipos_cliente WHERE nombre = 'Particular' AND descuento_pct = 0);
+UPDATE tipos_cliente SET activo = 0
+ WHERE nombre IN ('Particular', 'Frecuente', 'Empresa')
+   AND id NOT IN (SELECT tipo_cliente_id FROM clientes WHERE tipo_cliente_id IS NOT NULL);
+INSERT INTO tipos_cliente (nombre, descuento_pct, descuento_modo, descuento_monto)
+ SELECT 'Vendedor', 0, 'monto', 20000
+  WHERE EXISTS (SELECT 1 FROM usuarios) AND NOT EXISTS (SELECT 1 FROM tipos_cliente WHERE nombre = 'Vendedor');
+`,
+  },
 ];

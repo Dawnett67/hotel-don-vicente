@@ -21,6 +21,11 @@ const pago = z.object({
   referencia: opcional,
 });
 const motivo = z.object({ motivo: z.string().trim().min(1, 'Indique el motivo') });
+const descuento = z.union([
+  z.object({ tipo_id: z.number().int() }),
+  z.object({ modo: z.enum(['porcentaje', 'monto']), valor: z.number().positive('El descuento debe ser mayor a cero'), motivo: z.string().trim().min(1, 'Indique el motivo del descuento') }),
+  z.null(),
+]);
 
 const datosCliente = z.object({
   nombre: z.string().trim().min(1, 'Ingrese el nombre'),
@@ -158,6 +163,7 @@ export function rutasOperacion() {
         desayuno: z.boolean().default(false),
         observaciones: opcional,
         confirmar_no_deseado: z.boolean().optional(),
+        descuento: descuento.optional(),
       }),
     );
     return c.json({ id: estadias.checkin(ctx, d) }, 201);
@@ -181,6 +187,11 @@ export function rutasOperacion() {
   r.put('/estadias/:id/salida-prevista', async (c) => {
     const d = await leer(c, z.object({ fecha }));
     estadias.cambiarSalidaPrevista(ctxDe(c), idDe(c), d.fecha);
+    return c.json({ ok: true });
+  });
+  r.put('/estadias/:id/descuento', async (c) => {
+    const d = await leer(c, z.object({ descuento }));
+    estadias.cambiarDescuento(ctxDe(c), idDe(c), d.descuento);
     return c.json({ ok: true });
   });
   r.put('/estadias/:id/desayunos', async (c) => {
@@ -313,6 +324,29 @@ export function rutasOperacion() {
     if (d.concepto === 'retiro' && d.tipo !== 'egreso') throw invalido('Un retiro es un egreso');
     if (d.concepto === 'aporte' && d.tipo !== 'ingreso') throw invalido('Un ingreso a caja es un ingreso');
     return c.json(caja.registrarMovimiento(ctxDe(c), d), 201);
+  });
+  // Retiro de efectivo para depositar en el banco: queda registrado y no cuenta como gasto
+  r.get('/caja/retiros', (c) => {
+    const q = validar(z.object({ desde: fecha, hasta: fecha }), c.req.query());
+    return c.json(caja.listarRetiros(ctxDe(c), q));
+  });
+  r.post('/caja/retiros', async (c) => {
+    const d = await leer(
+      c,
+      z.object({
+        monto: z.number().positive('El monto debe ser mayor a cero'),
+        moneda: z.string().optional(),
+        banco: z.string().trim().min(1, 'Indique el banco o la cuenta'),
+        boleta: opcional,
+        observacion: opcional,
+      }),
+    );
+    return c.json(caja.retirarParaBanco(ctxDe(c), d), 201);
+  });
+  r.get('/caja/retiros/:id', (c) => c.json(caja.obtenerRetiro(ctxDe(c), idDe(c))));
+  r.put('/caja/retiros/:id/boleta', async (c) => {
+    const d = await leer(c, z.object({ boleta: z.string().trim().min(1, 'Ingrese el número de boleta') }));
+    return c.json(caja.cargarBoleta(ctxDe(c), idDe(c), d.boleta));
   });
   r.post('/caja/movimientos/:id/anular', async (c) => {
     caja.anularMovimiento(ctxDe(c), idDe(c), (await leer(c, motivo)).motivo);

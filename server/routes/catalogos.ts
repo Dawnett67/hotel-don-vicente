@@ -109,10 +109,12 @@ export function rutasCatalogos() {
       tabla: 'tipos_cliente',
       entidad: 'tipo_cliente',
       etiqueta: 'El tipo de cliente',
-      orden: 'descuento_pct, nombre',
+      orden: 'activo DESC, nombre',
       esquema: z.object({
         nombre: texto('Ingrese el nombre'),
-        descuento_pct: z.number().min(0).max(100),
+        descuento_modo: z.enum(['porcentaje', 'monto']).default('porcentaje'),
+        descuento_pct: z.number().min(0).max(100, 'El porcentaje no puede superar el 100 %').default(0),
+        descuento_monto: guaranies.default(0),
         activo: z.boolean().default(true),
       }),
     }),
@@ -208,12 +210,14 @@ export function rutasCatalogos() {
         personas: z.coerce.number().int().min(1),
         desde: fecha,
         hasta: fecha,
-        descuento_pct: z.coerce.number().min(0).max(100).default(0),
+        descuento_modo: z.enum(['porcentaje', 'monto']).default('porcentaje'),
+        descuento_valor: z.coerce.number().min(0).default(0),
         desayunos: z.coerce.number().int().min(0).default(0),
       }),
       c.req.query(),
     );
-    return c.json(cotizarEstadia(ctx, q));
+    const { descuento_modo, descuento_valor, ...resto } = q;
+    return c.json(cotizarEstadia(ctx, { ...resto, descuento: descuento_valor > 0 ? { modo: descuento_modo, valor: descuento_valor } : null }));
   });
 
   r.get('/tipos-habitacion/:id', (c) => {

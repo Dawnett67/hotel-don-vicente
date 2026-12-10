@@ -1,3 +1,4 @@
+import type { Descuento } from '../../shared/tipos';
 import { ErrorDominio } from './errores';
 
 export interface Temporada {
@@ -85,8 +86,12 @@ export function precioNoche(t: Tarifario, tipoId: number, personas: number, fech
   };
 }
 
-/** Descuento porcentual redondeado al guaraní. */
-export function aplicarDescuento(monto: number, porcentaje: number): number {
-  if (!porcentaje) return monto;
-  return Math.round(monto * (1 - porcentaje / 100));
+/**
+ * Aplica un descuento al precio de una noche: un porcentaje, o un monto fijo en guaraníes.
+ * El resultado nunca es negativo.
+ */
+export function aplicarDescuento(monto: number, descuento: Descuento | null | undefined): number {
+  if (!descuento || !(descuento.valor > 0)) return monto;
+  if (descuento.modo === 'monto') return Math.max(0, monto - Math.round(descuento.valor));
+  return Math.max(0, Math.round(monto * (1 - descuento.valor / 100)));
 }

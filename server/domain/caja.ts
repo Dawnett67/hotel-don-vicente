@@ -8,6 +8,8 @@ export interface MovimientoCaja {
   monto: number;
   /** Equivalente en guaraníes con la cotización usada. */
   monto_gs: number;
+  /** 'retiro' es dinero que sale del cajón para depositarlo en el banco: no es un gasto. */
+  concepto?: string;
 }
 
 export const MONEDA_BASE = 'PYG';
@@ -35,7 +37,11 @@ export interface Arqueo {
   /** Ingresos del turno por forma de pago, en guaraníes. */
   por_forma_pago: Record<FormaPago, number>;
   ingresos_gs: number;
+  /** Vueltos, devoluciones, gastos y otros pagos. No incluye los retiros para el banco. */
   egresos_gs: number;
+  /** Retiros para depósito bancario: bajan el efectivo del cajón pero no el resultado del turno. */
+  retiros_gs: number;
+  /** Ingresos menos egresos. Un retiro para el banco no lo modifica. */
   neto_gs: number;
 }
 
@@ -58,6 +64,7 @@ export function arqueoCaja(iniciales: Record<string, number>, movimientos: Movim
   const por_forma_pago: Record<FormaPago, number> = { efectivo: 0, transferencia: 0, qr: 0, tarjeta: 0 };
   let ingresos_gs = 0;
   let egresos_gs = 0;
+  let retiros_gs = 0;
 
   for (const m of movimientos) {
     if (m.tipo === 'ingreso') {
@@ -65,7 +72,8 @@ export function arqueoCaja(iniciales: Record<string, number>, movimientos: Movim
       por_forma_pago[m.forma_pago] += m.monto_gs;
       if (m.forma_pago === 'efectivo') moneda(m.moneda).ingresos += m.monto;
     } else {
-      egresos_gs += m.monto_gs;
+      if (m.concepto === 'retiro') retiros_gs += m.monto_gs;
+      else egresos_gs += m.monto_gs;
       if (m.forma_pago === 'efectivo') moneda(m.moneda).egresos += m.monto;
     }
   }
@@ -79,5 +87,5 @@ export function arqueoCaja(iniciales: Record<string, number>, movimientos: Movim
     }))
     .sort((a, b) => Number(b.moneda === MONEDA_BASE) - Number(a.moneda === MONEDA_BASE) || a.moneda.localeCompare(b.moneda));
 
-  return { efectivo: lista, por_forma_pago, ingresos_gs, egresos_gs, neto_gs: ingresos_gs - egresos_gs };
+  return { efectivo: lista, por_forma_pago, ingresos_gs, egresos_gs, retiros_gs, neto_gs: ingresos_gs - egresos_gs };
 }

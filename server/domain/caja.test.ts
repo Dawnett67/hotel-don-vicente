@@ -77,3 +77,30 @@ describe('arqueo de caja (RF-34)', () => {
     expect(r.efectivo.map((e) => e.moneda)).toEqual(['PYG', 'USD']);
   });
 });
+
+describe('retiro de caja para depósito bancario', () => {
+  const movimientos: MovimientoCaja[] = [
+    mov({ monto: 900000, monto_gs: 900000 }),
+    mov({ tipo: 'egreso', concepto: 'vuelto', monto: 50000, monto_gs: 50000 }),
+    mov({ tipo: 'egreso', concepto: 'gasto', monto: 80000, monto_gs: 80000 }),
+    mov({ tipo: 'egreso', concepto: 'retiro', monto: 600000, monto_gs: 600000 }),
+  ];
+  const r = arqueoCaja({ PYG: 200000 }, movimientos);
+
+  it('el dinero retirado ya no está en el cajón: baja el efectivo esperado', () => {
+    expect(r.efectivo[0]).toMatchObject({ inicial: 200000, ingresos: 900000, egresos: 730000, esperado: 370000 });
+  });
+
+  it('se informa aparte y no cuenta como egreso del turno', () => {
+    expect(r.retiros_gs).toBe(600000);
+    expect(r.egresos_gs).toBe(130000);
+  });
+
+  it('no resta del resultado del turno: el dinero cambió de lugar, no se gastó', () => {
+    expect(r.neto_gs).toBe(770000);
+  });
+
+  it('sin retiros informa cero', () => {
+    expect(arqueoCaja({ PYG: 0 }, [mov({ monto: 100, monto_gs: 100 })]).retiros_gs).toBe(0);
+  });
+});

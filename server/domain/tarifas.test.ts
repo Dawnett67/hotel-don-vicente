@@ -89,12 +89,21 @@ describe('recargo por persona adicional', () => {
   });
 });
 
-describe('descuento por tipo de cliente (RF-12)', () => {
-  it('aplica el porcentaje y redondea al guaraní', () => {
-    expect(aplicarDescuento(200000, 10)).toBe(180000);
-    expect(aplicarDescuento(155555, 15)).toBe(132222);
+describe('descuento (RF-12)', () => {
+  it('por porcentaje: aplica el porcentaje y redondea al guaraní', () => {
+    expect(aplicarDescuento(200000, { modo: 'porcentaje', valor: 10 })).toBe(180000);
+    expect(aplicarDescuento(155555, { modo: 'porcentaje', valor: 15 })).toBe(132222);
+  });
+  it('por monto: resta un monto fijo por noche', () => {
+    expect(aplicarDescuento(200000, { modo: 'monto', valor: 20000 })).toBe(180000);
+    expect(aplicarDescuento(150000, { modo: 'monto', valor: 35000 })).toBe(115000);
+  });
+  it('un descuento por monto mayor que la tarifa deja la noche en cero, nunca negativa', () => {
+    expect(aplicarDescuento(120000, { modo: 'monto', valor: 150000 })).toBe(0);
   });
   it('sin descuento deja el monto igual', () => {
-    expect(aplicarDescuento(200000, 0)).toBe(200000);
+    expect(aplicarDescuento(200000, null)).toBe(200000);
+    expect(aplicarDescuento(200000, { modo: 'porcentaje', valor: 0 })).toBe(200000);
+    expect(aplicarDescuento(200000, { modo: 'monto', valor: 0 })).toBe(200000);
   });
 });

@@ -102,23 +102,16 @@ export function sembrar(db: BaseDatos, ahora = new Date()): boolean {
       }
     });
 
-    // RF-05: 24 habitaciones en dos plantas
-    const distribucion = [
-      'Single', 'Single', 'Matrimonial', 'Matrimonial', 'Matrimonial', 'Doble',
-      'Doble', 'Doble', 'Doble para 3', 'Doble para 3', 'Doble para 4', 'Triple',
-    ];
-    const plantaAlta = [
-      'Single', 'Matrimonial', 'Matrimonial', 'Matrimonial', 'Doble', 'Doble',
-      'Doble', 'Doble para 3', 'Doble para 3', 'Doble para 4', 'Doble para 4', 'Triple',
-    ];
+    // RF-05: 24 habitaciones, 8 por piso
+    const porPiso = ['Single', 'Matrimonial', 'Matrimonial', 'Doble para 3', 'Doble para 4', 'Doble', 'Doble', 'Triple'];
     let orden = 0;
-    [distribucion, plantaAlta].forEach((planta, p) =>
-      planta.forEach((nombreTipo, i) => {
+    ['Planta baja', 'Primer piso', 'Segundo piso'].forEach((piso, p) =>
+      porPiso.forEach((nombreTipo, i) => {
         const tipo = tipos.find((t) => t[0] === nombreTipo)!;
         db.insertar('habitaciones', {
           numero: String((p + 1) * 100 + i + 1),
           tipo_id: idTipo[nombreTipo],
-          piso: p === 0 ? 'Planta baja' : 'Planta alta',
+          piso,
           capacidad_min: tipo[1],
           capacidad_max: tipo[2],
           camas: tipo[3],
@@ -127,12 +120,8 @@ export function sembrar(db: BaseDatos, ahora = new Date()): boolean {
       }),
     );
 
-    // RF-12
-    [
-      ['Particular', 0],
-      ['Frecuente', 10],
-      ['Empresa', 15],
-    ].forEach(([nombre, descuento_pct]) => db.insertar('tipos_cliente', { nombre, descuento_pct }));
+    // RF-12: el descuento es para vendedores; el monto se cambia en Configuración y se puede aplicar a cualquier cliente
+    db.insertar('tipos_cliente', { nombre: 'Vendedor', descuento_pct: 0, descuento_modo: 'monto', descuento_monto: 20000 });
 
     // RF-41: artículos de inventario, y RF-31: productos del frigobar ligados a su artículo
     const articulo = (nombre: string, categoria: string, unidad: string, stock_minimo: number, inicial: number) => {

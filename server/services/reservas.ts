@@ -1,3 +1,4 @@
+import { descuentoDe } from '../../shared/tipos';
 import { cuposPorTipo, habitacionesLibres } from '../domain/disponibilidad';
 import type { Ctx } from '../nucleo/contexto';
 import { conflicto, invalido, noEncontrado } from '../nucleo/errores';
@@ -113,7 +114,7 @@ function resolver(ctx: Ctx, d: DatosReserva, propiaId?: number) {
     personas: d.personas,
     desde: d.fecha_entrada,
     hasta: d.fecha_salida,
-    descuento_pct: cliente.descuento_pct ?? 0,
+    descuento: descuentoDe(cliente),
     desayunos: d.con_desayuno ? d.personas : 0,
   });
   return { tipoId, habitacion, estimado };

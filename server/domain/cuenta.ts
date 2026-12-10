@@ -1,4 +1,4 @@
-import type { ConceptoCargo } from '../../shared/tipos';
+import type { ConceptoCargo, Descuento } from '../../shared/tipos';
 import { soloFecha } from './fechas';
 import { paga, presentesEnNoche } from './personas';
 import { nochesCobradas, recargoSalida, type ReglasSalida } from './salida';
@@ -34,7 +34,8 @@ export interface DatosEstadia {
   salida: string | null;
   /** Personas que pagan registradas al check-in. Las que superan este número son "adicionales". */
   personas_base: number;
-  descuento_pct: number;
+  /** Descuento de la estadía: porcentaje sobre el alojamiento o monto fijo por noche. */
+  descuento: Descuento | null;
   huespedes: HuespedEstadia[];
   habitaciones: TramoHabitacion[];
   desayunos: { fecha: string; cantidad: number }[];
@@ -65,6 +66,7 @@ const personasTexto = (n: number) => (n === 1 ? '1 persona' : `${n} personas`);
 /** Cargos automáticos de una estadía: noches, personas adicionales, desayunos y recargo de salida. */
 export function calcularCargos(e: DatosEstadia, tarifario: Tarifario, reglas: ReglasCuenta): CargoCalculado[] {
   const cargos: CargoCalculado[] = [];
+  const firmaDescuento = e.descuento && e.descuento.valor > 0 ? `${e.descuento.modo}:${e.descuento.valor}` : '0';
 
   const pagantesEn = (fecha: string) =>
     presentesEnNoche(e.huespedes, fecha).filter((h) => paga(h.fecha_nacimiento, fecha, reglas.edad_nino_sin_costo))
@@ -76,8 +78,10 @@ export function calcularCargos(e: DatosEstadia, tarifario: Tarifario, reglas: Re
     const base = Math.min(pagantes, e.personas_base);
     const extras = Math.max(0, pagantes - e.personas_base);
     const tarifa = precioNoche(tarifario, tramo.tipo_id, base, fecha);
-    const alojamiento = aplicarDescuento(tarifa.precio, e.descuento_pct);
-    const adicional = aplicarDescuento(adicionalNoche(tarifario, tramo.tipo_id, fecha), e.descuento_pct);
+    const alojamiento = aplicarDescuento(tarifa.precio, e.descuento);
+    // un monto fijo se descuenta una sola vez por noche; un porcentaje alcanza también a las personas adicionales
+    const adicionalBase = adicionalNoche(tarifario, tramo.tipo_id, fecha);
+    const adicional = e.descuento?.modo === 'porcentaje' ? aplicarDescuento(adicionalBase, e.descuento) : adicionalBase;
     return { tramo, base, extras, tarifa, alojamiento, adicional };
   };
 
@@ -93,7 +97,7 @@ export function calcularCargos(e: DatosEstadia, tarifario: Tarifario, reglas: Re
       precio_unitario: n.alojamiento,
       monto: n.alojamiento,
       habitacion_id: n.tramo.habitacion_id,
-      firma: `${n.tramo.tipo_id}|${n.base}|${e.descuento_pct}`,
+      firma: `${n.tramo.tipo_id}|${n.base}|${firmaDescuento}`,
     });
     if (n.extras > 0) {
       cargos.push({
@@ -105,7 +109,7 @@ export function calcularCargos(e: DatosEstadia, tarifario: Tarifario, reglas: Re
         precio_unitario: n.adicional,
         monto: n.extras * n.adicional,
         habitacion_id: n.tramo.habitacion_id,
-        firma: `${n.tramo.tipo_id}|${n.extras}|${e.descuento_pct}`,
+        firma: `${n.tramo.tipo_id}|${n.extras}|${firmaDescuento}`,
       });
     }
   }
@@ -152,7 +156,7 @@ export function calcularCargos(e: DatosEstadia, tarifario: Tarifario, reglas: Re
         precio_unitario: monto,
         monto,
         habitacion_id: n.tramo.habitacion_id,
-        firma: `${n.tramo.tipo_id}|${n.base}|${n.extras}|${e.descuento_pct}`,
+        firma: `${n.tramo.tipo_id}|${n.base}|${n.extras}|${firmaDescuento}`,
       });
     }
   }

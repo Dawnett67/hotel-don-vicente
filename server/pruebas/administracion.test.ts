@@ -232,21 +232,55 @@ describe('gastos (RF-42)', () => {
     expect(e.db.get<{ anulado: number }>('SELECT anulado FROM movimientos WHERE id = ?', creado.movimiento_id)!.anulado).toBe(0);
   });
 
-  it('edita los datos de un gasto; el monto de uno pagado de la caja no se cambia', async () => {
+  it('edita todos los datos de un gasto y deja el valor anterior en la auditoría', async () => {
     const e = await entorno('2026-12-01T10:00:00');
-    await abrirCaja(e);
     const servicios = await categoria(e, 'Servicios');
     const otros = await categoria(e, 'Otros');
     const comun = await e.ok(e.admin('POST', '/gastos', gasto({ categoria_id: servicios })));
-    const editado = await e.ok(e.admin('PUT', `/gastos/${comun.id}`, { categoria_id: otros, monto: 360000, descripcion: 'Factura de luz de noviembre' }));
-    expect(editado).toMatchObject({ categoria: 'Otros', monto: 360000, descripcion: 'Factura de luz de noviembre' });
+    const editado = await e.ok(
+      e.admin('PUT', `/gastos/${comun.id}`, { categoria_id: otros, monto: 360000, descripcion: 'Factura de luz de noviembre', fecha: '2026-11-30', forma_pago: 'qr', proveedor: 'ANDE' }),
+    );
+    expect(editado).toMatchObject({ categoria: 'Otros', monto: 360000, descripcion: 'Factura de luz de noviembre', fecha: '2026-11-30', forma_pago: 'qr', proveedor: 'ANDE' });
+    expect(editado.aviso).toBeNull();
     const fila = e.db.get<{ valor_anterior: string; valor_nuevo: string }>("SELECT valor_anterior, valor_nuevo FROM auditoria WHERE entidad = 'gasto' AND accion = 'editar'")!;
     expect(JSON.parse(fila.valor_anterior).monto).toBe(350000);
     expect(JSON.parse(fila.valor_nuevo).monto).toBe(360000);
+  });
 
+  it('al corregir el monto de un gasto pagado de la caja abierta, también se corrige el egreso del turno', async () => {
+    const e = await entorno('2026-12-01T10:00:00');
+    await abrirCaja(e, 100000);
+    const servicios = await categoria(e, 'Servicios');
     const deCaja = await e.ok(e.admin('POST', '/gastos', gasto({ categoria_id: servicios, monto: 20000, forma_pago: 'efectivo', de_caja: true })));
-    expect((await e.admin('PUT', `/gastos/${deCaja.id}`, { monto: 25000 })).status).toBe(400);
-    expect((await e.admin('PUT', `/gastos/${deCaja.id}`, { descripcion: 'Bidón de agua' })).status).toBe(200);
+    expect((await e.ok(e.admin('GET', '/caja'))).abierta.arqueo.efectivo[0].esperado).toBe(80000);
+
+    const editado = await e.ok(e.admin('PUT', `/gastos/${deCaja.id}`, { monto: 25000, descripcion: 'Bidón de agua' }));
+    expect(editado).toMatchObject({ monto: 25000, descripcion: 'Bidón de agua', aviso: null });
+    const caja = (await e.ok(e.admin('GET', '/caja'))).abierta;
+    expect(caja.arqueo.efectivo[0].esperado).toBe(75000);
+    expect(caja.movimientos.find((m: any) => m.concepto === 'gasto')).toMatchObject({ monto: 25000, monto_gs: 25000, descripcion: 'Bidón de agua' });
+  });
+
+  it('si la caja de ese gasto ya cerró, corrige el gasto, no toca el cierre y lo avisa', async () => {
+    const e = await entorno('2026-12-01T10:00:00');
+    await abrirCaja(e, 100000);
+    const servicios = await categoria(e, 'Servicios');
+    const deCaja = await e.ok(e.admin('POST', '/gastos', gasto({ categoria_id: servicios, monto: 20000, forma_pago: 'efectivo', de_caja: true })));
+    await e.ok(e.admin('POST', '/caja/cerrar', { contado: { PYG: 80000 } }));
+
+    const editado = await e.ok(e.admin('PUT', `/gastos/${deCaja.id}`, { monto: 25000 }));
+    expect(editado.monto).toBe(25000);
+    expect(editado.aviso).toContain('caja');
+    expect(e.db.get<{ monto_gs: number }>('SELECT monto_gs FROM movimientos WHERE id = ?', deCaja.movimiento_id)!.monto_gs).toBe(20000);
+  });
+
+  it('un gasto anulado no se edita, y recepción no edita gastos', async () => {
+    const e = await entorno('2026-12-01T10:00:00');
+    const servicios = await categoria(e, 'Servicios');
+    const g = await e.ok(e.admin('POST', '/gastos', gasto({ categoria_id: servicios })));
+    expect((await e.recepcion('PUT', `/gastos/${g.id}`, { monto: 1 })).status).toBe(403);
+    await e.ok(e.admin('POST', `/gastos/${g.id}/anular`, { motivo: 'Duplicado' }));
+    expect((await e.admin('PUT', `/gastos/${g.id}`, { monto: 1000 })).status).toBe(409);
   });
 
   it('filtra por fechas y por categoría', async () => {

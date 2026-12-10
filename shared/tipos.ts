@@ -19,6 +19,36 @@ export const NOMBRE_FORMA_PAGO: Record<FormaPago, string> = {
   tarjeta: 'Tarjeta',
 };
 
+// ───────────────────────── Descuentos
+
+/** 'porcentaje': valor entre 0 y 100 sobre el alojamiento. 'monto': guaraníes que se restan por noche. */
+export type ModoDescuento = 'porcentaje' | 'monto';
+
+export interface Descuento {
+  modo: ModoDescuento;
+  valor: number;
+}
+
+interface ColumnasDescuento {
+  descuento_modo?: string | null;
+  descuento_pct?: number | null;
+  descuento_monto?: number | null;
+}
+
+/** Descuento guardado en una fila (tipo de cliente o estadía). Devuelve null si no descuenta nada. */
+export function descuentoDe(fila: ColumnasDescuento | null | undefined): Descuento | null {
+  if (!fila) return null;
+  const modo: ModoDescuento = fila.descuento_modo === 'monto' ? 'monto' : 'porcentaje';
+  const valor = modo === 'monto' ? (fila.descuento_monto ?? 0) : (fila.descuento_pct ?? 0);
+  return valor > 0 ? { modo, valor } : null;
+}
+
+/** '10 %' o 'Gs. 20.000 por noche'. */
+export function textoDescuento(d: Descuento | null | undefined): string {
+  if (!d || !(d.valor > 0)) return 'Sin descuento';
+  return d.modo === 'monto' ? `Gs. ${Math.round(d.valor).toLocaleString('es-PY')} por noche` : `${String(d.valor).replace('.', ',')} %`;
+}
+
 export type EstadoHabitacion = 'libre' | 'ocupada' | 'reservada' | 'limpieza' | 'fuera_servicio';
 export const NOMBRE_ESTADO: Record<EstadoHabitacion, string> = {
   libre: 'Libre',
@@ -65,7 +95,7 @@ export const NOMBRE_CONCEPTO_MOVIMIENTO: Record<ConceptoMovimiento, string> = {
   vuelto: 'Vuelto',
   devolucion: 'Devolución',
   gasto: 'Gasto',
-  retiro: 'Retiro de caja',
+  retiro: 'Retiro para el banco',
   aporte: 'Ingreso a caja',
   otro: 'Otro',
 };

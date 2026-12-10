@@ -34,11 +34,13 @@ export interface DatosCliente {
   observaciones?: string | null;
 }
 
-const SELECT = `SELECT c.*, tc.nombre AS tipo_cliente, tc.descuento_pct
-  FROM clientes c LEFT JOIN tipos_cliente tc ON tc.id = c.tipo_cliente_id`;
+const SELECT = `SELECT c.*, tc.nombre AS tipo_cliente, tc.descuento_pct, tc.descuento_modo, tc.descuento_monto
+  FROM clientes c LEFT JOIN tipos_cliente tc ON tc.id = c.tipo_cliente_id AND tc.activo = 1`;
 
-export function obtenerCliente(ctx: Ctx, id: number): Cliente & { tipo_cliente: string | null; descuento_pct: number | null } {
-  const c = ctx.db.get<Cliente & { tipo_cliente: string | null; descuento_pct: number | null }>(`${SELECT} WHERE c.id = ?`, id);
+type ClienteConTipo = Cliente & { tipo_cliente: string | null; descuento_pct: number | null; descuento_modo: string | null; descuento_monto: number | null };
+
+export function obtenerCliente(ctx: Ctx, id: number): ClienteConTipo {
+  const c = ctx.db.get<ClienteConTipo>(`${SELECT} WHERE c.id = ?`, id);
   if (!c) throw noEncontrado('El cliente');
   return c;
 }

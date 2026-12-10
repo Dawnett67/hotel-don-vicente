@@ -75,13 +75,13 @@ describe('recorrido completo de un turno', () => {
     expect(lleno.body.error.mensaje).toContain('hasta 2');
 
     // Cambian a una triple, donde sí entran los tres (RF-24)
-    const triple = e.habitacion('112');
+    const triple = e.habitacion('108');
     await ok(recepcion('POST', `/estadias/${estadia}/habitacion`, { habitacion_id: triple.id, motivo: 'Se suma una persona' }));
     await ok(recepcion('POST', `/estadias/${estadia}/huespedes`, { cliente_id: tercero }));
     d = await ok(recepcion('GET', `/estadias/${estadia}`));
     // noche del 1: doble 200.000 · noche del 2: triple para 2 (cobra la fila de 3: 330.000) + 1 adicional (60.000)
     expect(d.resumen.por_concepto).toMatchObject({ alojamiento: 530000, persona_adicional: 60000, consumo: 20000 });
-    expect(d.tramos.map((t: any) => t.numero)).toEqual(['106', '112']);
+    expect(d.tramos.map((t: any) => t.numero)).toEqual(['106', '108']);
     tablero = await ok(recepcion('GET', '/tablero'));
     expect(tablero.habitaciones.find((h: any) => h.numero === '106').estado_visible).toBe('limpieza');
 
@@ -106,7 +106,7 @@ describe('recorrido completo de un turno', () => {
     expect(d.estadia).toMatchObject({ estado: 'finalizada', salida: '2026-12-03T12:05:00' });
     expect(d.resumen.saldo).toBe(0);
     tablero = await ok(recepcion('GET', '/tablero'));
-    expect(tablero.habitaciones.find((h: any) => h.numero === '112').estado_visible).toBe('limpieza');
+    expect(tablero.habitaciones.find((h: any) => h.numero === '108').estado_visible).toBe('limpieza');
 
     // El comprobante refleja la cuenta consolidada (RF-37)
     const comprobante = await ok(recepcion('GET', `/comprobantes/${salida.comprobante.id}`));
@@ -325,14 +325,13 @@ describe('reservas y disponibilidad', () => {
 
   it('las reservas por tipo descuentan cupo y no dejan sobrevender', async () => {
     const e = await entorno('2026-12-01T10:00:00');
-    const triple = e.habitacion('112').tipo_id; // hay 2 triples
-    const ids = await Promise.all([1, 2, 3].map((n) => cliente(e, { nombre: `C${n}`, documento: `d${n}` })));
+    const triple = e.habitacion('108').tipo_id; // hay 3 triples, una por piso
+    const ids = await Promise.all([1, 2, 3, 4].map((n) => cliente(e, { nombre: `C${n}`, documento: `d${n}` })));
     const datos = { tipo_id: triple, fecha_entrada: '2026-12-10', fecha_salida: '2026-12-11', personas: 4 };
-    expect((await e.recepcion('POST', '/reservas', { ...datos, cliente_id: ids[0] })).status).toBe(201);
-    expect((await e.recepcion('POST', '/reservas', { ...datos, cliente_id: ids[1] })).status).toBe(201);
-    expect((await e.recepcion('POST', '/reservas', { ...datos, cliente_id: ids[2] })).status).toBe(409);
+    for (const id of ids.slice(0, 3)) expect((await e.recepcion('POST', '/reservas', { ...datos, cliente_id: id })).status).toBe(201);
+    expect((await e.recepcion('POST', '/reservas', { ...datos, cliente_id: ids[3] })).status).toBe(409);
     const disp = await e.ok(e.recepcion('GET', '/disponibilidad?desde=2026-12-10&hasta=2026-12-11'));
-    expect(disp.tipos.find((t: any) => t.id === triple)).toMatchObject({ total: 2, disponibles: 0 });
+    expect(disp.tipos.find((t: any) => t.id === triple)).toMatchObject({ total: 3, disponibles: 0 });
   });
 
   it('respeta la capacidad máxima al reservar (RF-07)', async () => {
@@ -548,5 +547,182 @@ describe('facturación electrónica por proveedor (RF-40)', () => {
     const reenviada = await e.ok(e.recepcion('POST', `/comprobantes/${r.comprobante.id}/enviar`));
     expect(reenviada.estado).toBe('aprobado');
     expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).pagos).toHaveLength(1);
+  });
+});
+
+describe('descuento para vendedores, aplicable a cualquier cliente (RF-12)', () => {
+  const tipoVendedor = async (e: E) => (await e.ok(e.recepcion('GET', '/tipos-cliente'))).find((t: any) => t.nombre === 'Vendedor');
+  const checkin = (e: E, quien: 'admin' | 'recepcion', titular: number, extra: Record<string, unknown> = {}) =>
+    e[quien]('POST', '/estadias', { habitacion_id: e.habitacion('106').id, titular_id: titular, salida_prevista: '2026-12-03', ...extra });
+
+  it('los datos iniciales traen solo el tipo Vendedor, con un monto por noche configurable', async () => {
+    const e = await entorno();
+    const tipos = await e.ok(e.recepcion('GET', '/tipos-cliente'));
+    expect(tipos.map((t: any) => t.nombre)).toEqual(['Vendedor']);
+    expect(tipos[0]).toMatchObject({ descuento_modo: 'monto', descuento_monto: 20000 });
+    // el administrador cambia el monto sin tocar código
+    await e.ok(e.admin('PUT', `/tipos-cliente/${tipos[0].id}`, { descuento_monto: 35000 }));
+    expect((await tipoVendedor(e)).descuento_monto).toBe(35000);
+    // y también puede pasarlo a porcentaje
+    await e.ok(e.admin('PUT', `/tipos-cliente/${tipos[0].id}`, { descuento_modo: 'porcentaje', descuento_pct: 12.5 }));
+    expect(await tipoVendedor(e)).toMatchObject({ descuento_modo: 'porcentaje', descuento_pct: 12.5 });
+    expect((await e.recepcion('PUT', `/tipos-cliente/${tipos[0].id}`, { descuento_monto: 1 })).status).toBe(403);
+  });
+
+  it('un cliente marcado como vendedor recibe el descuento solo, en cada noche', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const vendedor = await tipoVendedor(e);
+    const titular = await cliente(e, { tipo_cliente_id: vendedor.id });
+    const { id } = await e.ok(checkin(e, 'recepcion', titular));
+    const d = await e.ok(e.recepcion('GET', `/estadias/${id}`));
+    expect(d.descuento).toEqual({ modo: 'monto', valor: 20000 });
+    expect(d.estadia.descuento_motivo).toBe('Vendedor');
+    // doble para 1 persona: 150.000 − 20.000 por noche, dos noches
+    expect(d.cargos.map((c: any) => c.monto_final)).toEqual([130000, 130000]);
+  });
+
+  it('recepción puede aplicar el descuento configurado a cualquier cliente cuando hace falta', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const vendedor = await tipoVendedor(e);
+    const titular = await cliente(e, {});
+    const { id } = await e.ok(checkin(e, 'recepcion', titular, { descuento: { tipo_id: vendedor.id } }));
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).resumen.total).toBe(260000);
+  });
+
+  it('se puede hacer el check-in de un vendedor sin descuento', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const vendedor = await tipoVendedor(e);
+    const titular = await cliente(e, { tipo_cliente_id: vendedor.id });
+    const { id } = await e.ok(checkin(e, 'recepcion', titular, { descuento: null }));
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).resumen.total).toBe(300000);
+  });
+
+  it('un descuento fuera de la lista lo aplica solo el administrador, con motivo', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const puntual = { modo: 'porcentaje', valor: 10, motivo: 'Convenio con la empresa' };
+    expect((await checkin(e, 'recepcion', titular, { descuento: puntual })).status).toBe(403);
+    expect((await checkin(e, 'admin', titular, { descuento: { ...puntual, motivo: '  ' } })).status).toBe(400);
+    expect((await checkin(e, 'admin', titular, { descuento: { ...puntual, valor: 120 } })).status).toBe(400);
+    const { id } = await e.ok(checkin(e, 'admin', titular, { descuento: puntual }));
+    const d = await e.ok(e.recepcion('GET', `/estadias/${id}`));
+    expect(d.descuento).toEqual({ modo: 'porcentaje', valor: 10 });
+    expect(d.resumen.total).toBe(270000);
+  });
+
+  it('durante la estadía se puede aplicar o quitar; la cuenta se recalcula y queda auditado', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const vendedor = await tipoVendedor(e);
+    const titular = await cliente(e, {});
+    const { id } = await e.ok(checkin(e, 'recepcion', titular));
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).resumen.total).toBe(300000);
+
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/descuento`, { descuento: { tipo_id: vendedor.id } }));
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).resumen.total).toBe(260000);
+
+    await e.ok(e.admin('PUT', `/estadias/${id}/descuento`, { descuento: { modo: 'monto', valor: 50000, motivo: 'Cliente de muchos años' } }));
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).resumen.total).toBe(200000);
+
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/descuento`, { descuento: null }));
+    expect((await e.ok(e.recepcion('GET', `/estadias/${id}`))).resumen.total).toBe(300000);
+
+    const registros = e.db.all<{ valor_anterior: string; valor_nuevo: string }>("SELECT valor_anterior, valor_nuevo FROM auditoria WHERE accion = 'descuento' ORDER BY id");
+    expect(registros).toHaveLength(3);
+    expect(JSON.parse(registros[1].valor_anterior).descuento).toBe('Gs. 20.000 por noche');
+    expect(JSON.parse(registros[1].valor_nuevo)).toMatchObject({ descuento: 'Gs. 50.000 por noche', motivo: 'Cliente de muchos años' });
+  });
+
+  it('la cotización previa al check-in usa el mismo descuento', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const doble = e.habitacion('106').tipo_id;
+    const base = `/tarifas/cotizar?tipo_id=${doble}&personas=2&desde=2026-12-01&hasta=2026-12-03`;
+    expect((await e.ok(e.recepcion('GET', base))).total).toBe(400000);
+    expect((await e.ok(e.recepcion('GET', `${base}&descuento_modo=monto&descuento_valor=20000`))).total).toBe(360000);
+    expect((await e.ok(e.recepcion('GET', `${base}&descuento_modo=porcentaje&descuento_valor=10`))).total).toBe(360000);
+  });
+});
+
+describe('retiro de caja para depósito bancario', () => {
+  it('queda registrado, baja el efectivo esperado y no cuenta como egreso', async () => {
+    const e = await entorno('2026-12-01T09:00:00');
+    await abrirCaja(e, 800000);
+    const retiro = await e.ok(e.recepcion('POST', '/caja/retiros', { monto: 500000, banco: 'Banco Continental, cuenta corriente', observacion: 'Lo lleva Carlos' }));
+    expect(retiro).toMatchObject({ monto_gs: 500000, descripcion: 'Banco Continental, cuenta corriente · Lo lleva Carlos', referencia: null, usuario: 'Recepción', turno_nombre: 'Mañana' });
+
+    const caja = (await e.ok(e.recepcion('GET', '/caja'))).abierta;
+    expect(caja.arqueo.efectivo[0]).toMatchObject({ inicial: 800000, egresos: 500000, esperado: 300000 });
+    expect(caja.arqueo).toMatchObject({ retiros_gs: 500000, egresos_gs: 0, neto_gs: 0 });
+
+    const auditoria = e.db.get<{ descripcion: string }>("SELECT descripcion FROM auditoria WHERE accion = 'retiro_banco'")!;
+    expect(auditoria.descripcion).toContain('Banco Continental');
+  });
+
+  it('no deja retirar más efectivo del que hay en la caja', async () => {
+    const e = await entorno('2026-12-01T09:00:00');
+    await abrirCaja(e, 100000);
+    const r = await e.recepcion('POST', '/caja/retiros', { monto: 150000, banco: 'Banco' });
+    expect(r.status).toBe(400);
+    expect(r.body.error.mensaje).toContain('100.000');
+    expect((await e.recepcion('POST', '/caja/retiros', { monto: 50000, banco: '  ' })).status).toBe(400);
+  });
+
+  it('exige caja abierta', async () => {
+    const e = await entorno('2026-12-01T09:00:00');
+    expect((await e.recepcion('POST', '/caja/retiros', { monto: 1000, banco: 'Banco' })).status).toBe(409);
+  });
+
+  it('la boleta se carga después, y el registro se consulta por fechas', async () => {
+    const e = await entorno('2026-12-01T09:00:00');
+    await abrirCaja(e, 900000);
+    const a = await e.ok(e.recepcion('POST', '/caja/retiros', { monto: 300000, banco: 'Banco Itaú' }));
+    e.reloj.poner('2026-12-01T11:00:00');
+    await e.ok(e.recepcion('POST', '/caja/retiros', { monto: 200000, banco: 'Banco Itaú', boleta: '000-7781' }));
+    const conBoleta = await e.ok(e.recepcion('PUT', `/caja/retiros/${a.id}/boleta`, { boleta: '000-7790' }));
+    expect(conBoleta.referencia).toBe('000-7790');
+
+    const registro = await e.ok(e.recepcion('GET', '/caja/retiros?desde=2026-12-01&hasta=2026-12-01'));
+    expect(registro.total_gs).toBe(500000);
+    expect(registro.retiros.map((r: any) => [r.monto_gs, r.referencia])).toEqual([
+      [200000, '000-7781'],
+      [300000, '000-7790'],
+    ]);
+    expect((await e.ok(e.recepcion('GET', '/caja/retiros?desde=2026-11-01&hasta=2026-11-30'))).retiros).toEqual([]);
+  });
+
+  it('un retiro anulado vuelve a contar como efectivo en caja y sale del total', async () => {
+    const e = await entorno('2026-12-01T09:00:00');
+    await abrirCaja(e, 400000);
+    const retiro = await e.ok(e.recepcion('POST', '/caja/retiros', { monto: 300000, banco: 'Banco' }));
+    await e.ok(e.recepcion('POST', `/caja/movimientos/${retiro.id}/anular`, { motivo: 'No se llegó a depositar' }));
+    expect((await e.ok(e.recepcion('GET', '/caja'))).abierta.arqueo).toMatchObject({ retiros_gs: 0 });
+    expect((await e.ok(e.recepcion('GET', '/caja'))).abierta.arqueo.efectivo[0].esperado).toBe(400000);
+    expect((await e.ok(e.recepcion('GET', '/caja/retiros?desde=2026-12-01&hasta=2026-12-01'))).total_gs).toBe(0);
+  });
+
+  it('en el reporte de cierres va en su propia columna, separado de los egresos', async () => {
+    const e = await entorno('2026-12-01T09:00:00');
+    await abrirCaja(e, 600000);
+    await e.ok(e.recepcion('POST', '/caja/movimientos', { tipo: 'egreso', concepto: 'otro', monto: 40000, descripcion: 'Compra de hielo' }));
+    await e.ok(e.recepcion('POST', '/caja/retiros', { monto: 500000, banco: 'Banco' }));
+    await e.ok(e.recepcion('POST', '/caja/cerrar', { contado: { PYG: 60000 } }));
+    const [cierre] = await e.ok(e.recepcion('GET', '/caja/cierres?desde=2026-12-01&hasta=2026-12-01'));
+    expect(cierre).toMatchObject({ egresos: 40000, retiros: 500000, esperado: 60000, diferencia: 0 });
+  });
+
+  it('no resta de la ganancia del día ni del mes', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    await abrirCaja(e, 100000);
+    const titular = await cliente(e, {});
+    const { id } = await e.ok(e.recepcion('POST', '/estadias', { habitacion_id: e.habitacion('103').id, titular_id: titular, salida_prevista: '2026-12-02' }));
+    e.reloj.poner('2026-12-02T09:00:00');
+    await e.ok(e.recepcion('POST', `/estadias/${id}/salida`, { pagos: [{ forma_pago: 'efectivo', monto: 150000 }] }));
+    const cifras = async () => {
+      const r = await e.ok(e.admin('GET', '/reportes/resumen?desde=2026-12-01&hasta=2026-12-31'));
+      return JSON.stringify(r.actual ?? r.periodo ?? r);
+    };
+    const antes = await cifras();
+    await e.ok(e.recepcion('POST', '/caja/retiros', { monto: 200000, banco: 'Banco Continental' }));
+    expect(await cifras()).toBe(antes);
+    expect(antes).toContain('150000');
   });
 });

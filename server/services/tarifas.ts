@@ -1,3 +1,4 @@
+import type { Descuento } from '../../shared/tipos';
 import type { BaseDatos } from '../db/conexion';
 import { rangoFechas } from '../domain/fechas';
 import { aplicarDescuento, precioNoche, type Tarifario } from '../domain/tarifas';
@@ -22,13 +23,13 @@ export interface Cotizacion {
 /** Estimación de una estadía: se usa al reservar y en el check-in para mostrar el monto antes de confirmar. */
 export function cotizarEstadia(
   ctx: Ctx,
-  q: { tipo_id: number; personas: number; desde: string; hasta: string; descuento_pct?: number; desayunos?: number },
+  q: { tipo_id: number; personas: number; desde: string; hasta: string; descuento?: Descuento | null; desayunos?: number },
 ): Cotizacion {
   if (q.hasta <= q.desde) throw invalido('La fecha de salida debe ser posterior a la de entrada');
   const tarifario = cargarTarifario(ctx.db);
   const noches = rangoFechas(q.desde, q.hasta).map((fecha) => {
     const p = precioNoche(tarifario, q.tipo_id, q.personas, fecha);
-    return { fecha, precio: aplicarDescuento(p.precio, q.descuento_pct ?? 0), temporada: p.temporada };
+    return { fecha, precio: aplicarDescuento(p.precio, q.descuento), temporada: p.temporada };
   });
   const alojamiento = noches.reduce((s, n) => s + n.precio, 0);
   const desayunos = (q.desayunos ?? 0) * ctx.config('negocio').precio_desayuno * noches.length;

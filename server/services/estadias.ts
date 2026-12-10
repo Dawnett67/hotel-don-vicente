@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { ConceptoCargo, FormaPago } from '../../shared/tipos';
+import { descuentoDe, textoDescuento, type ConceptoCargo, type Descuento, type FormaPago, type ModoDescuento } from '../../shared/tipos';
 import { MONEDA_BASE } from '../domain/caja';
 import { calcularCargos, reconciliarCargos, resumenCuenta, type DatosEstadia, type ResumenCuenta } from '../domain/cuenta';
 import { cuposPorTipo, type Ocupacion } from '../domain/disponibilidad';
@@ -22,10 +22,73 @@ export interface Estadia {
   salida_prevista: string;
   salida: string | null;
   personas_base: number;
+  /** Porcentaje de descuento, si `descuento_modo` es 'porcentaje'. */
   descuento_pct: number;
+  descuento_modo: ModoDescuento;
+  /** Guaraníes por noche, si `descuento_modo` es 'monto'. */
+  descuento_monto: number;
+  /** Descuento configurado que se aplicó (Configuración › Descuentos). Nulo si es uno puntual o no hay. */
+  descuento_tipo_id: number | null;
   descuento_motivo: string | null;
   observaciones: string | null;
   estado: 'activa' | 'finalizada' | 'anulada';
+}
+
+/**
+ * Descuento que se pide para una estadía:
+ *  - `{ tipo_id }`: uno de los configurados, que cualquier usuario puede aplicar a cualquier cliente;
+ *  - `{ modo, valor, motivo }`: uno puntual, solo administrador;
+ *  - `null`: sin descuento.
+ */
+export type DescuentoEntrada = { tipo_id: number } | { modo: ModoDescuento; valor: number; motivo: string } | null;
+
+interface DescuentoResuelto {
+  descuento_pct: number;
+  descuento_modo: ModoDescuento;
+  descuento_monto: number;
+  descuento_tipo_id: number | null;
+  descuento_motivo: string | null;
+}
+
+const SIN_DESCUENTO: DescuentoResuelto = { descuento_pct: 0, descuento_modo: 'porcentaje', descuento_monto: 0, descuento_tipo_id: null, descuento_motivo: null };
+
+function columnasDe(d: Descuento | null, tipoId: number | null, motivo: string | null): DescuentoResuelto {
+  if (!d) return SIN_DESCUENTO;
+  return {
+    descuento_pct: d.modo === 'porcentaje' ? d.valor : 0,
+    descuento_modo: d.modo,
+    descuento_monto: d.modo === 'monto' ? Math.round(d.valor) : 0,
+    descuento_tipo_id: tipoId,
+    descuento_motivo: motivo,
+  };
+}
+
+/** Valida el descuento pedido y lo traduce a las columnas de la estadía. `undefined` usa el del tipo de cliente del titular. */
+function resolverDescuento(ctx: Ctx, entrada: DescuentoEntrada | undefined, titularId: number): DescuentoResuelto {
+  if (entrada === null) return SIN_DESCUENTO;
+  if (entrada === undefined) {
+    const tipo = ctx.db.get<{ id: number; nombre: string; descuento_modo: string; descuento_pct: number; descuento_monto: number }>(
+      `SELECT tc.id, tc.nombre, tc.descuento_modo, tc.descuento_pct, tc.descuento_monto
+       FROM clientes c JOIN tipos_cliente tc ON tc.id = c.tipo_cliente_id AND tc.activo = 1 WHERE c.id = ?`,
+      titularId,
+    );
+    return tipo ? columnasDe(descuentoDe(tipo), tipo.id, tipo.nombre) : SIN_DESCUENTO;
+  }
+  if ('tipo_id' in entrada) {
+    const tipo = ctx.db.get<{ id: number; nombre: string; activo: number; descuento_modo: string; descuento_pct: number; descuento_monto: number }>(
+      'SELECT id, nombre, activo, descuento_modo, descuento_pct, descuento_monto FROM tipos_cliente WHERE id = ?',
+      entrada.tipo_id,
+    );
+    if (!tipo || !tipo.activo) throw noEncontrado('El descuento');
+    return columnasDe(descuentoDe(tipo), tipo.id, tipo.nombre);
+  }
+  // Un descuento que no está en la lista configurada lo decide el administrador
+  ctx.exigirAdmin();
+  if (!entrada.motivo?.trim()) throw invalido('Indique el motivo del descuento');
+  if (!(entrada.valor > 0)) throw invalido('El descuento debe ser mayor a cero');
+  if (entrada.modo === 'porcentaje' && entrada.valor > 100) throw invalido('El porcentaje no puede superar el 100 %');
+  if (entrada.modo === 'monto' && !Number.isInteger(entrada.valor)) throw invalido('El monto debe ser un número entero de guaraníes');
+  return columnasDe({ modo: entrada.modo, valor: entrada.valor }, null, entrada.motivo.trim());
 }
 
 export interface Cargo {
@@ -113,7 +176,7 @@ function cargarHechos(ctx: Ctx, e: Estadia): DatosEstadia {
     fin,
     salida: e.salida,
     personas_base: e.personas_base,
-    descuento_pct: e.descuento_pct,
+    descuento: descuentoDe(e),
     huespedes: ctx.db.all(
       `SELECT eh.cliente_id, c.fecha_nacimiento, eh.desde, eh.hasta
        FROM estadia_huespedes eh JOIN clientes c ON c.id = eh.cliente_id
@@ -281,6 +344,8 @@ export interface DatosCheckin {
   desayuno?: boolean;
   observaciones?: string | null;
   confirmar_no_deseado?: boolean;
+  /** Si no se indica, se aplica el descuento del tipo de cliente del titular. */
+  descuento?: DescuentoEntrada;
 }
 
 function validarHabitacionLibre(ctx: Ctx, h: Habitacion, hasta: string, ignorar?: { clase: 'reserva' | 'estadia'; id: number }) {
@@ -364,11 +429,7 @@ export function checkin(ctx: Ctx, d: DatosCheckin): number {
     if (!v || !huespedes.includes(v.cliente_id)) throw invalido('El vehículo no pertenece a ninguno de los huéspedes');
   }
 
-  const titular = ctx.db.get<{ descuento_pct: number | null; tipo: string | null }>(
-    `SELECT tc.descuento_pct, tc.nombre AS tipo FROM clientes c LEFT JOIN tipos_cliente tc ON tc.id = c.tipo_cliente_id AND tc.activo = 1
-     WHERE c.id = ?`,
-    d.titular_id,
-  )!;
+  const descuento = resolverDescuento(ctx, d.descuento, d.titular_id);
   const ahora = ctx.ahora();
 
   return ctx.db.tx(() => {
@@ -380,8 +441,7 @@ export function checkin(ctx: Ctx, d: DatosCheckin): number {
       entrada: ahora,
       salida_prevista: d.salida_prevista,
       personas_base: Math.max(1, conteo.pagan),
-      descuento_pct: titular.descuento_pct ?? 0,
-      descuento_motivo: titular.descuento_pct ? `Cliente ${titular.tipo}` : null,
+      ...descuento,
       observaciones: d.observaciones?.trim() || null,
       creado_en: ahora,
       creado_por: ctx.usuario.id,
@@ -416,7 +476,7 @@ export function checkin(ctx: Ctx, d: DatosCheckin): number {
       entidad: 'estadia',
       entidad_id: id,
       descripcion: `Check-in habitación ${habitacion.numero}`,
-      despues: { habitacion: habitacion.numero, huespedes, salida_prevista: d.salida_prevista, reserva_id: reserva?.id ?? null },
+      despues: { habitacion: habitacion.numero, huespedes, salida_prevista: d.salida_prevista, reserva_id: reserva?.id ?? null, descuento: textoDescuento(descuentoDe(descuento)) },
     });
     return id;
   });
@@ -532,6 +592,28 @@ export function cambiarSalidaPrevista(ctx: Ctx, estadiaId: number, fecha: string
       entidad_id: estadiaId,
       antes: { salida_prevista: e.salida_prevista },
       despues: { salida_prevista: fecha },
+    });
+  });
+}
+
+/**
+ * RF-12: aplica, cambia o quita el descuento de una estadía en curso, para cualquier cliente.
+ * Las noches se recalculan con el descuento nuevo y el cambio queda en la auditoría.
+ */
+export function cambiarDescuento(ctx: Ctx, estadiaId: number, entrada: DescuentoEntrada): void {
+  const e = exigirActiva(ctx, estadiaId);
+  const nuevo = resolverDescuento(ctx, entrada, e.titular_id);
+  ctx.db.tx(() => {
+    ctx.db.actualizar('estadias', estadiaId, { ...nuevo });
+    sincronizarCargos(ctx, estadiaId);
+    ctx.auditar({
+      accion: 'descuento',
+      entidad: 'estadia',
+      entidad_id: estadiaId,
+      descripcion: 'Descuento de la estadía',
+      antes: { descuento: textoDescuento(descuentoDe(e)), motivo: e.descuento_motivo },
+      despues: { descuento: textoDescuento(descuentoDe(nuevo)), motivo: nuevo.descuento_motivo },
+      motivo: nuevo.descuento_motivo,
     });
   });
 }
@@ -987,6 +1069,7 @@ export function detalleEstadia(ctx: Ctx, id: number) {
     objetos,
     comprobantes,
     personas: { total: huespedes.filter((h) => !h.hasta).length, pagan: pagantes },
+    descuento: descuentoDe(e),
     precio_desayuno: negocio.precio_desayuno,
     ...cuentaEstadia(ctx, e),
   };

@@ -220,7 +220,10 @@ export interface FilaCierre {
   cerrada_en: string | null;
   inicial: number;
   ingresos: number;
+  /** Vueltos, devoluciones, gastos y otros pagos. Sin los retiros para el banco. */
   egresos: number;
+  /** Retiros para depósito bancario. */
+  retiros: number;
   efectivo: number;
   transferencia: number;
   qr: number;
@@ -242,7 +245,8 @@ export function listarCierres(ctx: Ctx, f: { desde: string; hasta: string; usuar
     `SELECT c.id, c.turno_nombre, u.nombre AS usuario, c.abierta_en, c.cerrada_en,
        COALESCE(a.inicial, 0) AS inicial,
        COALESCE((SELECT SUM(monto_gs) FROM movimientos m WHERE m.caja_id = c.id AND m.anulado = 0 AND m.tipo = 'ingreso'), 0) AS ingresos,
-       COALESCE((SELECT SUM(monto_gs) FROM movimientos m WHERE m.caja_id = c.id AND m.anulado = 0 AND m.tipo = 'egreso'), 0) AS egresos,
+       COALESCE((SELECT SUM(monto_gs) FROM movimientos m WHERE m.caja_id = c.id AND m.anulado = 0 AND m.tipo = 'egreso' AND m.concepto <> 'retiro'), 0) AS egresos,
+       COALESCE((SELECT SUM(monto_gs) FROM movimientos m WHERE m.caja_id = c.id AND m.anulado = 0 AND m.tipo = 'egreso' AND m.concepto = 'retiro'), 0) AS retiros,
        ${formas},
        a.esperado, a.contado, a.diferencia
      FROM cajas c
@@ -255,4 +259,89 @@ export function listarCierres(ctx: Ctx, f: { desde: string; hasta: string; usuar
     f.usuario_id ?? null,
     f.usuario_id ?? null,
   );
+}
+
+// ───────────────────────── Retiro de caja para depósito bancario
+
+export interface Retiro {
+  id: number;
+  caja_id: number;
+  fecha: string;
+  moneda: string;
+  monto: number;
+  monto_gs: number;
+  /** Banco o cuenta de destino. */
+  descripcion: string | null;
+  /** Número de boleta de depósito. Se puede cargar después. */
+  referencia: string | null;
+  usuario: string;
+  turno_nombre: string;
+  anulado: number;
+  anulado_motivo: string | null;
+}
+
+const SELECT_RETIRO = `SELECT m.id, m.caja_id, m.fecha, m.moneda, m.monto, m.monto_gs, m.descripcion, m.referencia, m.anulado, m.anulado_motivo,
+    u.nombre AS usuario, c.turno_nombre
+  FROM movimientos m JOIN usuarios u ON u.id = m.usuario_id JOIN cajas c ON c.id = m.caja_id
+  WHERE m.concepto = 'retiro' AND m.tipo = 'egreso'`;
+
+export function obtenerRetiro(ctx: Ctx, id: number): Retiro {
+  const r = ctx.db.get<Retiro>(`${SELECT_RETIRO} AND m.id = ?`, id);
+  if (!r) throw noEncontrado('El retiro');
+  return r;
+}
+
+/**
+ * Saca efectivo de la caja para depositarlo en el banco y deja el registro.
+ * No es un gasto: baja el efectivo que se espera en el cajón, pero no el resultado del día ni del mes.
+ */
+export function retirarParaBanco(
+  ctx: Ctx,
+  d: { monto: number; moneda?: string; banco: string; boleta?: string | null; observacion?: string | null },
+): Retiro {
+  const caja = ctx.exigirCaja();
+  const moneda = d.moneda ?? MONEDA_BASE;
+  if (!d.banco?.trim()) throw invalido('Indique el banco o la cuenta donde se deposita');
+  if (!(d.monto > 0)) throw invalido('El monto debe ser mayor a cero');
+  const enCaja = detalleCaja(ctx, caja.id).arqueo.efectivo.find((e) => e.moneda === moneda)?.esperado ?? 0;
+  if (d.monto > enCaja) {
+    const disponible = moneda === MONEDA_BASE ? `Gs. ${Math.round(enCaja).toLocaleString('es-PY')}` : `${moneda} ${enCaja.toLocaleString('es-PY')}`;
+    throw invalido(`En la caja hay ${disponible} en efectivo. No se puede retirar más de lo que hay.`);
+  }
+  return ctx.db.tx(() => {
+    const destino = d.observacion?.trim() ? `${d.banco.trim()} · ${d.observacion.trim()}` : d.banco.trim();
+    const m = registrarMovimiento(ctx, {
+      tipo: 'egreso',
+      concepto: 'retiro',
+      forma_pago: 'efectivo',
+      moneda,
+      monto: d.monto,
+      descripcion: destino,
+      referencia: d.boleta?.trim() || null,
+    });
+    ctx.auditar({
+      accion: 'retiro_banco',
+      entidad: 'movimiento',
+      entidad_id: m.id,
+      descripcion: `Retiro para depósito bancario: ${destino}`,
+      despues: { moneda, monto: m.monto, monto_gs: m.monto_gs, banco: destino, boleta: m.referencia },
+    });
+    return obtenerRetiro(ctx, m.id);
+  });
+}
+
+/** La boleta se suele tener recién al volver del banco: se carga después sobre el mismo retiro. */
+export function cargarBoleta(ctx: Ctx, id: number, boleta: string): Retiro {
+  const antes = obtenerRetiro(ctx, id);
+  if (antes.anulado) throw conflicto('El retiro está anulado');
+  if (!boleta?.trim()) throw invalido('Ingrese el número de boleta');
+  ctx.db.run('UPDATE movimientos SET referencia = ? WHERE id = ?', boleta.trim(), id);
+  ctx.auditar({ accion: 'editar', entidad: 'movimiento', entidad_id: id, descripcion: 'Boleta de depósito', antes: { boleta: antes.referencia }, despues: { boleta: boleta.trim() } });
+  return obtenerRetiro(ctx, id);
+}
+
+/** Registro de los retiros para el banco entre dos fechas. */
+export function listarRetiros(ctx: Ctx, f: { desde: string; hasta: string }): { retiros: Retiro[]; total_gs: number } {
+  const retiros = ctx.db.all<Retiro>(`${SELECT_RETIRO} AND substr(m.fecha, 1, 10) BETWEEN ? AND ? ORDER BY m.fecha DESC, m.id DESC`, f.desde, f.hasta);
+  return { retiros, total_gs: retiros.filter((r) => !r.anulado).reduce((s, r) => s + r.monto_gs, 0) };
 }

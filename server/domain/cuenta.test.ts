@@ -40,7 +40,7 @@ function estadia(cambios: Partial<DatosEstadia> = {}): DatosEstadia {
     fin: '2026-12-03',
     salida: null,
     personas_base: 2,
-    descuento_pct: 0,
+    descuento: null,
     huespedes: [adulto(1), adulto(2)],
     habitaciones: [
       { habitacion_id: 5, numero: '105', tipo_id: DOBLE, tipo_nombre: 'Doble', desde: '2026-12-01T14:00:00', hasta: null },
@@ -76,8 +76,40 @@ describe('cargos de alojamiento', () => {
   });
 
   it('con descuento por tipo de cliente rebaja el alojamiento', () => {
-    const cargos = calcularCargos(estadia({ descuento_pct: 10 }), tarifario, reglas);
+    const cargos = calcularCargos(estadia({ descuento: { modo: 'porcentaje', valor: 10 } }), tarifario, reglas);
     expect(porClave(cargos)).toEqual({ 'aloj:2026-12-01': 180000, 'aloj:2026-12-02': 180000 });
+  });
+});
+
+describe('descuento por monto fijo por noche', () => {
+  const vendedor = { modo: 'monto' as const, valor: 20000 };
+
+  it('rebaja el monto en cada noche de alojamiento', () => {
+    const cargos = calcularCargos(estadia({ descuento: vendedor }), tarifario, reglas);
+    expect(porClave(cargos)).toEqual({ 'aloj:2026-12-01': 180000, 'aloj:2026-12-02': 180000 });
+  });
+
+  it('se descuenta una vez por noche: no se repite en las personas adicionales', () => {
+    const cargos = calcularCargos(estadia({ descuento: vendedor, huespedes: [adulto(1), adulto(2), adulto(3)] }), tarifario, reglas);
+    expect(porClave(cargos)).toEqual({
+      'aloj:2026-12-01': 180000,
+      'adic:2026-12-01': 50000,
+      'aloj:2026-12-02': 180000,
+      'adic:2026-12-02': 50000,
+    });
+  });
+
+  it('el día adicional por salida tardía también lleva el descuento, una sola vez', () => {
+    const cargos = calcularCargos(estadia({ salida: '2026-12-03T18:00:00', descuento: vendedor, huespedes: [adulto(1), adulto(2), adulto(3)] }), tarifario, reglas);
+    // (200.000 − 20.000) + 50.000 de la persona adicional
+    expect(cargos.find((c) => c.concepto === 'dia_adicional')!.monto).toBe(230000);
+  });
+
+  it('cambiar el descuento cambia la firma de la noche, para que se recalcule', () => {
+    const sin = calcularCargos(estadia(), tarifario, reglas)[0];
+    const con = calcularCargos(estadia({ descuento: vendedor }), tarifario, reglas)[0];
+    const otro = calcularCargos(estadia({ descuento: { modo: 'porcentaje', valor: 20000 / 2000 } }), tarifario, reglas)[0];
+    expect(new Set([sin.firma, con.firma, otro.firma]).size).toBe(3);
   });
 });
 
@@ -152,7 +184,7 @@ describe('desayunos (RF-25)', () => {
   });
 
   it('el descuento de cliente no se aplica al desayuno', () => {
-    const cargos = calcularCargos(estadia({ descuento_pct: 10, desayunos: [{ fecha: '2026-12-02', cantidad: 2 }] }), tarifario, reglas);
+    const cargos = calcularCargos(estadia({ descuento: { modo: 'porcentaje', valor: 10 }, desayunos: [{ fecha: '2026-12-02', cantidad: 2 }] }), tarifario, reglas);
     expect(porClave(cargos)['desa:2026-12-02']).toBe(50000);
   });
 });
@@ -177,7 +209,7 @@ describe('recargo al salir (RF-28)', () => {
 
   it('el día adicional incluye a las personas adicionales y el descuento', () => {
     const cargos = calcularCargos(
-      estadia({ salida: '2026-12-03T18:00:00', descuento_pct: 10, huespedes: [adulto(1), adulto(2), adulto(3)] }),
+      estadia({ salida: '2026-12-03T18:00:00', descuento: { modo: 'porcentaje', valor: 10 }, huespedes: [adulto(1), adulto(2), adulto(3)] }),
       tarifario,
       reglas,
     );

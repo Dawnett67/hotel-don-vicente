@@ -85,6 +85,20 @@ describe('permisos por rol', () => {
 });
 
 describe('datos iniciales', () => {
+  it('las 24 habitaciones de ejemplo van de a 8 por piso', async () => {
+    const { admin, ok } = await entorno();
+    const habitaciones = (await ok(admin('GET', '/habitaciones'))) as { numero: string; piso: string; tipo: string }[];
+    const porPiso = new Map<string, string[]>();
+    for (const h of habitaciones) porPiso.set(h.piso, [...(porPiso.get(h.piso) ?? []), h.numero]);
+    expect([...porPiso.entries()]).toEqual([
+      ['Planta baja', ['101', '102', '103', '104', '105', '106', '107', '108']],
+      ['Primer piso', ['201', '202', '203', '204', '205', '206', '207', '208']],
+      ['Segundo piso', ['301', '302', '303', '304', '305', '306', '307', '308']],
+    ]);
+    // cada piso tiene todos los tipos
+    expect(new Set(habitaciones.filter((h) => h.piso === 'Segundo piso').map((h) => h.tipo)).size).toBe(6);
+  });
+
   it('carga 24 habitaciones y los 6 tipos del documento', async () => {
     const { admin, ok } = await entorno();
     const habitaciones = await ok(admin('GET', '/habitaciones'));
