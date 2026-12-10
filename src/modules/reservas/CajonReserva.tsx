@@ -1,3 +1,4 @@
+import { descuentoDe, textoDescuento } from '../../../shared/tipos';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -141,13 +142,14 @@ export function CajonReserva({ reservaId, inicial, alCerrar, alGuardar }: Props)
     enabled: !!cliente,
     staleTime: 30_000,
   });
-  const descuento: number = ficha.data?.cliente?.descuento_pct ?? 0;
+  const descuento = descuentoDe(ficha.data?.cliente);
+  const claveDescuento = descuento ? `${descuento.modo}:${descuento.valor}` : '';
 
   const estimacion = useQuery({
-    queryKey: ['cotizar', tipoId, personas, entrada, salida, descuento, desayuno],
+    queryKey: ['cotizar', tipoId, personas, entrada, salida, claveDescuento, desayuno],
     queryFn: () =>
       api.get<Cotizacion>(
-        `/tarifas/cotizar${consulta({ tipo_id: tipoId, personas, desde: entrada, hasta: salida, descuento_pct: descuento, desayunos: desayuno ? personas : 0 })}`,
+        `/tarifas/cotizar${consulta({ tipo_id: tipoId, personas, desde: entrada, hasta: salida, descuento_modo: descuento?.modo, descuento_valor: descuento?.valor, desayunos: desayuno ? personas : 0 })}`,
       ),
     enabled: !!tipoId && salida > entrada,
     retry: false,
@@ -253,9 +255,9 @@ export function CajonReserva({ reservaId, inicial, alCerrar, alGuardar }: Props)
               <>
                 <FichaCliente cliente={cliente} alQuitar={editando ? undefined : () => setCliente(null)} rotuloQuitar="Cambiar" />
                 <AvisoNoDeseado cliente={cliente} />
-                {descuento > 0 && (
+                {descuento && (
                   <span className="tenue" style={{ fontSize: 'var(--t-12)' }}>
-                    Tiene {num(descuento)} % de descuento sobre el alojamiento por su tipo de cliente.
+                    Por su tipo de cliente tiene un descuento sobre el alojamiento: {textoDescuento(descuento)}.
                   </span>
                 )}
               </>

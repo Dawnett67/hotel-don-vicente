@@ -1,4 +1,4 @@
-import type { ConceptoCargo, FormaPago } from '../../../shared/tipos';
+import type { ConceptoCargo, Descuento, FormaPago, ModoDescuento } from '../../../shared/tipos';
 
 export interface Cargo {
   id: number;
@@ -76,6 +76,9 @@ export interface DetalleEstadia {
     salida: string | null;
     personas_base: number;
     descuento_pct: number;
+    descuento_modo: ModoDescuento;
+    descuento_monto: number;
+    descuento_tipo_id: number | null;
     descuento_motivo: string | null;
     observaciones: string | null;
     estado: 'activa' | 'finalizada' | 'anulada';
@@ -90,6 +93,8 @@ export interface DetalleEstadia {
   objetos: ObjetoEntregado[];
   comprobantes: { id: number; tipo: string; numero: string; fecha: string; total: number; estado: string; cdc: string | null }[];
   personas: { total: number; pagan: number };
+  /** Descuento vigente de la estadía, ya resuelto. */
+  descuento: Descuento | null;
   precio_desayuno: number;
   cargos: Cargo[];
   pagos: Pago[];

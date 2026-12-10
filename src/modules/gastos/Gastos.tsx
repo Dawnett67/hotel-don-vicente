@@ -286,7 +286,9 @@ function Lista({ mes, alCambiarMes, alEditar }: { mes: string; alCambiarMes: (m:
                       <Etiqueta tono="rojo">Anulado</Etiqueta>
                     ) : (
                       <>
-                        <Boton variante="fantasma" tam="s" soloIcono icono="editar" title="Editar gasto" onClick={() => alEditar(g)} />
+                        <Boton tam="s" icono="editar" onClick={() => alEditar(g)}>
+                          Editar
+                        </Boton>{' '}
                         <Boton variante="fantasma" tam="s" soloIcono icono="x-circulo" title="Anular gasto" onClick={() => anular(g)} />
                       </>
                     )}
@@ -511,6 +513,7 @@ function DialogoGasto({ gasto, alCerrar }: { gasto: Gasto | null; alCerrar: () =
   const [deCaja, setDeCaja] = useState(false);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [aviso, setAviso] = useState('');
 
   const fijo = !!gasto?.de_caja;
   const puedeDeCaja = !gasto && forma === 'efectivo' && fecha === hoy() && !!cajaAbierta;
@@ -521,12 +524,19 @@ function DialogoGasto({ gasto, alCerrar }: { gasto: Gasto | null; alCerrar: () =
     setGuardando(true);
     const cuerpo = { fecha, categoria_id: Number(categoria), monto, descripcion, proveedor: proveedor || null, forma_pago: forma };
     try {
+      let avisoServidor: string | null = null;
       if (gasto) {
-        await api.put(`/gastos/${gasto.id}`, fijo ? { categoria_id: cuerpo.categoria_id, descripcion, proveedor: cuerpo.proveedor } : cuerpo);
+        avisoServidor = (await api.put<{ aviso: string | null }>(`/gastos/${gasto.id}`, cuerpo)).aviso;
       } else {
         await api.post('/gastos', { ...cuerpo, de_caja: deCaja && puedeDeCaja });
       }
       await refrescar();
+      if (avisoServidor) {
+        // La caja de ese turno ya se cerró: hay que decirlo antes de cerrar el diálogo.
+        setAviso(avisoServidor);
+        setGuardando(false);
+        return;
+      }
       avisar.exito(gasto ? 'Gasto actualizado' : 'Gasto registrado');
       alCerrar();
     } catch (e) {
@@ -534,6 +544,22 @@ function DialogoGasto({ gasto, alCerrar }: { gasto: Gasto | null; alCerrar: () =
       setGuardando(false);
     }
   };
+
+  if (aviso) {
+    return (
+      <Dialogo
+        titulo="Gasto actualizado"
+        alCerrar={alCerrar}
+        pie={
+          <Boton variante="primario" icono="check" onClick={alCerrar}>
+            Entendido
+          </Boton>
+        }
+      >
+        <Aviso tono="alerta">{aviso}</Aviso>
+      </Dialogo>
+    );
+  }
 
   return (
     <Dialogo
@@ -553,7 +579,7 @@ function DialogoGasto({ gasto, alCerrar }: { gasto: Gasto | null; alCerrar: () =
       <div className="rejilla-2">
         {fijo && (
           <Aviso tono="info" className="ocupa-todo">
-            Este gasto se pagó con efectivo de la caja. La fecha, el monto y la forma de pago no se cambian: si están mal, anule el gasto y regístrelo de nuevo.
+            Este gasto se pagó con efectivo de la caja. Si corrige el monto, también se corrige el egreso de la caja mientras ese turno siga abierto.
           </Aviso>
         )}
         <CampoTexto rotulo="Descripción" valor={descripcion} alCambiar={setDescripcion} autoFocus className="ocupa-todo" placeholder="Qué se pagó" />
@@ -570,9 +596,9 @@ function DialogoGasto({ gasto, alCerrar }: { gasto: Gasto | null; alCerrar: () =
           )}
         </Campo>
         <Campo rotulo="Monto">
-          <EntradaMonto valor={monto} alCambiar={setMonto} disabled={fijo} placeholder="0" />
+          <EntradaMonto valor={monto} alCambiar={setMonto} placeholder="0" />
         </Campo>
-        <Campo rotulo="Fecha">{(id) => <Entrada id={id} type="date" max={hoy()} value={fecha} disabled={fijo} onChange={(e) => setFecha(e.target.value)} />}</Campo>
+        <Campo rotulo="Fecha">{(id) => <Entrada id={id} type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value)} />}</Campo>
         <CampoTexto rotulo="Proveedor (opcional)" valor={proveedor} alCambiar={setProveedor} />
         <Campo rotulo="Forma de pago" className="ocupa-todo">
           {fijo ? (

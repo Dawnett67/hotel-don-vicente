@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api';
-import { useTiposHabitacion, type TipoHabitacion } from '../../datos';
-import { Campo, CampoTexto, Contador, Entrada, Selector } from '../../design/ui';
+import { useState } from 'react';
+import { api, mensajeDe } from '../../api';
+import { useRefrescar, useTiposHabitacion, type TipoHabitacion } from '../../datos';
+import { Aviso, Boton, Campo, CampoTexto, Cargando, Contador, Dialogo, Entrada, Selector, useAvisar } from '../../design/ui';
 import { personas } from '../../formato';
 import { Catalogo, siguienteOrden } from './comunes';
 
@@ -140,49 +141,131 @@ export function Habitaciones() {
       })}
       aCuerpo={(v) => ({ ...v, numero: v.numero.trim(), tipo_id: Number(v.tipo_id) })}
       valido={(v) => !!v.numero.trim() && v.tipo_id !== '' && v.capacidad_max >= v.capacidad_min}
-      formulario={(v, cambiar, _editando, filas) => {
-        const plantas = [...new Set(filas.map((h) => h.piso).filter(Boolean))] as string[];
-        const alElegirTipo = (id: string) => {
-          const tipo = listaTipos.find((t) => String(t.id) === id);
-          // al elegir el tipo se proponen su capacidad y sus camas; después se pueden ajustar
-          cambiar(tipo ? { tipo_id: tipo.id, capacidad_min: tipo.capacidad_min, capacidad_max: tipo.capacidad_max, camas: tipo.descripcion ?? v.camas } : { tipo_id: '' });
-        };
-        return (
-          <>
-            <div className="rejilla-2">
-              <CampoTexto rotulo="Número" valor={v.numero} alCambiar={(numero) => cambiar({ numero })} autoFocus placeholder="213" />
-              <Campo rotulo="Planta">
-                {(id) => (
-                  <>
-                    <Entrada id={id} list="cfg-plantas" value={v.piso} onChange={(e) => cambiar({ piso: e.target.value })} placeholder="Planta alta" />
-                    <datalist id="cfg-plantas">
-                      {plantas.map((p) => (
-                        <option key={p} value={p} />
-                      ))}
-                    </datalist>
-                  </>
-                )}
-              </Campo>
-            </div>
-            <Campo rotulo="Tipo de habitación">
-              {(id) => (
-                <Selector id={id} value={v.tipo_id} onChange={(e) => alElegirTipo(e.target.value)}>
-                  <option value="">Elegir tipo</option>
-                  {listaTipos
-                    .filter((t) => t.activo || t.id === v.tipo_id)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.nombre}
-                      </option>
-                    ))}
-                </Selector>
-              )}
-            </Campo>
-            <CamposCapacidad min={v.capacidad_min} max={v.capacidad_max} alCambiar={cambiar} />
-            <CampoTexto rotulo="Distribución de camas" valor={v.camas} alCambiar={(camas) => cambiar({ camas })} placeholder="2 camas individuales" />
-          </>
-        );
-      }}
+      formulario={(v, cambiar, _editando, filas) => <CamposHabitacion v={v} cambiar={cambiar} tipos={listaTipos} habitaciones={filas} />}
     />
+  );
+}
+
+/** Los datos de una habitación. Lo usan la configuración y la edición rápida del tablero. */
+function CamposHabitacion({
+  v,
+  cambiar,
+  tipos,
+  habitaciones,
+}: {
+  v: ValoresHabitacion;
+  cambiar: (c: Partial<ValoresHabitacion>) => void;
+  tipos: TipoHabitacion[];
+  habitaciones: Habitacion[];
+}) {
+  const plantas = [...new Set(habitaciones.map((h) => h.piso).filter(Boolean))] as string[];
+  const alElegirTipo = (id: string) => {
+    const tipo = tipos.find((t) => String(t.id) === id);
+    // al elegir el tipo se proponen su capacidad y sus camas; después se pueden ajustar
+    cambiar(tipo ? { tipo_id: tipo.id, capacidad_min: tipo.capacidad_min, capacidad_max: tipo.capacidad_max, camas: tipo.descripcion ?? v.camas } : { tipo_id: '' });
+  };
+  return (
+    <>
+      <div className="rejilla-2">
+        <CampoTexto rotulo="Número" valor={v.numero} alCambiar={(numero) => cambiar({ numero })} autoFocus placeholder="213" />
+        <Campo rotulo="Planta">
+          {(id) => (
+            <>
+              <Entrada id={id} list="cfg-plantas" value={v.piso} onChange={(e) => cambiar({ piso: e.target.value })} placeholder="Planta alta" />
+              <datalist id="cfg-plantas">
+                {plantas.map((p) => (
+                  <option key={p} value={p} />
+                ))}
+              </datalist>
+            </>
+          )}
+        </Campo>
+      </div>
+      <Campo rotulo="Tipo de habitación">
+        {(id) => (
+          <Selector id={id} value={v.tipo_id} onChange={(e) => alElegirTipo(e.target.value)}>
+            <option value="">Elegir tipo</option>
+            {tipos
+              .filter((t) => t.activo || t.id === v.tipo_id)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nombre}
+                </option>
+              ))}
+          </Selector>
+        )}
+      </Campo>
+      <CamposCapacidad min={v.capacidad_min} max={v.capacidad_max} alCambiar={cambiar} />
+      <CampoTexto rotulo="Distribución de camas" valor={v.camas} alCambiar={(camas) => cambiar({ camas })} placeholder="2 camas individuales" />
+    </>
+  );
+}
+
+/** Edición rápida desde el tablero: número, tipo, planta, capacidad y camas de una habitación. */
+export function DialogoHabitacion({ habitacionId, ocupada, alCerrar }: { habitacionId: number; ocupada?: boolean; alCerrar: () => void }) {
+  const refrescar = useRefrescar();
+  const avisar = useAvisar();
+  const tipos = useTiposHabitacion();
+  const habitaciones = useHabitaciones();
+  const actual = habitaciones.data?.find((h) => h.id === habitacionId);
+  const [cambios, setCambios] = useState<Partial<ValoresHabitacion>>({});
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  const v: ValoresHabitacion | null = actual
+    ? {
+        numero: actual.numero,
+        tipo_id: actual.tipo_id,
+        piso: actual.piso ?? '',
+        capacidad_min: actual.capacidad_min,
+        capacidad_max: actual.capacidad_max,
+        camas: actual.camas ?? '',
+        orden: actual.orden,
+        activo: !!actual.activo,
+        ...cambios,
+      }
+    : null;
+  const valido = !!v && !!v.numero.trim() && v.tipo_id !== '' && v.capacidad_max >= v.capacidad_min;
+
+  const guardar = async () => {
+    if (!v) return;
+    setError('');
+    setGuardando(true);
+    try {
+      await api.put(`/habitaciones/${habitacionId}`, { ...v, numero: v.numero.trim(), tipo_id: Number(v.tipo_id) });
+      await refrescar();
+      avisar.exito(`Habitación ${v.numero.trim()} actualizada`);
+      alCerrar();
+    } catch (e) {
+      setError(mensajeDe(e));
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Dialogo
+      titulo="Editar habitación"
+      descripcion={actual ? `Habitación ${actual.numero} · ${actual.tipo}` : undefined}
+      alCerrar={alCerrar}
+      alEnviar={guardar}
+      pie={
+        <>
+          <Boton onClick={alCerrar}>Cancelar</Boton>
+          <Boton type="submit" variante="primario" icono="check" ocupado={guardando} disabled={!valido || Object.keys(cambios).length === 0}>
+            Guardar cambios
+          </Boton>
+        </>
+      }
+    >
+      {!v || !tipos.data ? (
+        <Cargando />
+      ) : (
+        <div className="columna">
+          {ocupada && <Aviso tono="info">La habitación está ocupada. La estadía en curso conserva el tipo y la tarifa con que ingresó; el cambio rige para las próximas.</Aviso>}
+          <CamposHabitacion v={v} cambiar={(c) => setCambios((previo) => ({ ...previo, ...c }))} tipos={tipos.data} habitaciones={habitaciones.data ?? []} />
+          {error && <Aviso tono="error">{error}</Aviso>}
+        </div>
+      )}
+    </Dialogo>
   );
 }

@@ -55,7 +55,10 @@ export interface DetalleCaja {
     efectivo: EfectivoMoneda[];
     por_forma_pago: Record<FormaPago, number>;
     ingresos_gs: number;
+    /** Vueltos, devoluciones, gastos y otros pagos. Sin los retiros para el banco. */
     egresos_gs: number;
+    /** Retiros para depósito bancario. */
+    retiros_gs: number;
     neto_gs: number;
   };
   arqueos: ArqueoGuardado[];
@@ -76,6 +79,8 @@ export interface FilaCierre {
   inicial: number;
   ingresos: number;
   egresos: number;
+  /** Retiros para depósito bancario, aparte de los egresos. */
+  retiros: number;
   efectivo: number;
   transferencia: number;
   qr: number;
@@ -89,4 +94,21 @@ export interface FilaCierre {
 export function lecturaDiferencia(diferencia: number): { texto: string; tono: 'verde' | 'rojo' | 'ambar' } {
   if (diferencia === 0) return { texto: 'Sin diferencia', tono: 'verde' };
   return diferencia < 0 ? { texto: 'Faltante', tono: 'rojo' } : { texto: 'Sobrante', tono: 'ambar' };
+}
+
+export interface Retiro {
+  id: number;
+  caja_id: number;
+  fecha: string;
+  moneda: string;
+  monto: number;
+  monto_gs: number;
+  /** Banco o cuenta de destino. */
+  descripcion: string | null;
+  /** Número de boleta de depósito. */
+  referencia: string | null;
+  usuario: string;
+  turno_nombre: string;
+  anulado: number;
+  anulado_motivo: string | null;
 }

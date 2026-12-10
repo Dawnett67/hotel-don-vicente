@@ -1,0 +1,115 @@
+/* Datos para copiar a la factura preimpresa: misma disposición que el talonario. */
+.fac-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fac-cabecera {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 1fr;
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio);
+}
+.fac-cabecera > div {
+  padding: 9px 12px;
+  border-left: 1px solid var(--linea);
+  min-width: 0;
+}
+.fac-cabecera > div:first-child {
+  border-left: 0;
+}
+.fac-cabecera dt {
+  font-size: var(--t-11);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-3);
+}
+.fac-cabecera dd {
+  margin: 2px 0 0;
+  font-size: var(--t-14);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fac-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--linea-fuerte);
+  font-size: var(--t-14);
+}
+.fac-tabla th,
+.fac-tabla td {
+  border: 1px solid var(--linea);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+.fac-tabla thead th {
+  background: var(--fondo-2);
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--tinta-2);
+  white-space: nowrap;
+}
+.fac-tabla .fac-grupo {
+  text-align: center;
+}
+.fac-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fac-tabla .fac-cant {
+  width: 62px;
+}
+.fac-tabla tbody td.num:nth-last-child(-n + 3),
+.fac-tabla thead tr:last-child th {
+  width: 118px;
+}
+.fac-tabla tbody td {
+  font-weight: 520;
+}
+.fac-subtotal td {
+  background: var(--fondo);
+  font-weight: 600;
+}
+.fac-total td {
+  font-weight: 650;
+}
+.fac-total td.num {
+  font-size: var(--t-20);
+  color: var(--bordo-700);
+}
+.fac-rotulo {
+  display: inline-block;
+  min-width: 150px;
+  font-size: var(--t-12);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-2);
+  font-weight: 600;
+}
+.fac-letras {
+  font-family: var(--fuente-titulo);
+  font-size: var(--t-16);
+  font-weight: 500;
+}
+.fac-liquidacion {
+  display: inline-flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  color: var(--tinta-2);
+}
+.fac-liquidacion strong {
+  margin-left: 6px;
+  font-size: var(--t-16);
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+.fac-nota {
+  margin: 0;
+  font-size: var(--t-12);
+  color: var(--tinta-3);
+}

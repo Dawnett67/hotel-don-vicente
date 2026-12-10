@@ -76,6 +76,22 @@ export function rutasCatalogos() {
           const ocupada = ctx.db.get("SELECT 1 FROM estadias WHERE habitacion_id = ? AND estado = 'activa'", id);
           if (ocupada) throw invalido('No se puede dar de baja una habitación ocupada');
         }
+        if (id) {
+          const alojadas = ctx.db.get<{ n: number }>(
+            `SELECT COUNT(*) AS n FROM estadia_huespedes eh JOIN estadias e ON e.id = eh.estadia_id
+             WHERE e.habitacion_id = ? AND e.estado = 'activa' AND eh.anulado = 0 AND eh.hasta IS NULL`,
+            id,
+          )!.n;
+          if (alojadas > Number(datos.capacidad_max)) {
+            throw invalido(`La habitación tiene ${alojadas} personas alojadas: la capacidad máxima no puede ser menor.`);
+          }
+        }
+      },
+      // Una reserva hecha para esta habitación la sigue si cambia de tipo; así la disponibilidad por tipo no se descuadra.
+      alEditar: (ctx, antes, despues) => {
+        if (antes.tipo_id !== despues.tipo_id) {
+          ctx.db.run("UPDATE reservas SET tipo_id = ? WHERE habitacion_id = ? AND estado = 'pendiente'", Number(despues.tipo_id), Number(despues.id));
+        }
       },
     }),
   );

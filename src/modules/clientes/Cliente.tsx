@@ -1,3 +1,4 @@
+import { descuentoDe, textoDescuento } from '../../../shared/tipos';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -33,6 +34,8 @@ interface Historial {
     tipo_cliente_id: number | null;
     tipo_cliente: string | null;
     descuento_pct: number | null;
+    descuento_modo: string | null;
+    descuento_monto: number | null;
     observaciones: string | null;
     no_deseado: number;
     no_deseado_motivo: string | null;
@@ -163,7 +166,7 @@ export function Cliente() {
           {c.tipo_cliente && (
             <Etiqueta contorno>
               {c.tipo_cliente}
-              {c.descuento_pct ? ` · ${c.descuento_pct} %` : ''}
+              {descuentoDe(c) ? ` · ${textoDescuento(descuentoDe(c))}` : ''}
             </Etiqueta>
           )}
           {alojado && (
@@ -264,7 +267,7 @@ export function Cliente() {
               <dt>Correo</dt>
               <dd className="cortar">{c.email ?? '—'}</dd>
               <dt>Tipo de cliente</dt>
-              <dd>{c.tipo_cliente ? `${c.tipo_cliente}${c.descuento_pct ? ` (${c.descuento_pct} %)` : ''}` : 'Sin tipo'}</dd>
+              <dd>{c.tipo_cliente ? `${c.tipo_cliente}${descuentoDe(c) ? ` (${textoDescuento(descuentoDe(c))})` : ''}` : 'Sin tipo'}</dd>
               <dt>RUC</dt>
               <dd>{c.ruc ?? '—'}</dd>
               <dt>Razón social</dt>

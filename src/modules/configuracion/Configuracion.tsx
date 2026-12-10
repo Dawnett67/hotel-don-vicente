@@ -35,7 +35,7 @@ const GRUPOS: { titulo: string; enlaces: Enlace[] }[] = [
       { a: 'habitaciones', rotulo: 'Habitaciones', icono: 'puerta', pantalla: <Habitaciones /> },
       { a: 'tarifas', rotulo: 'Tarifas', icono: 'etiqueta', pantalla: <Tarifas /> },
       { a: 'temporadas', rotulo: 'Temporadas', icono: 'sol', pantalla: <Temporadas /> },
-      { a: 'tipos-cliente', rotulo: 'Tipos de cliente', icono: 'porcentaje', pantalla: <TiposCliente /> },
+      { a: 'tipos-cliente', rotulo: 'Descuentos', icono: 'porcentaje', pantalla: <TiposCliente /> },
     ],
   },
   {

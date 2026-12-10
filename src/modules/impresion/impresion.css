@@ -233,6 +233,12 @@
   font-size: 15px;
   font-weight: 700;
 }
+.imp-a4 .en-letras {
+  margin-top: 4mm;
+  padding-top: 2mm;
+  border-top: 1px solid #bbb;
+  font-weight: 600;
+}
 .imp-a4 .electronico {
   display: grid;
   grid-template-columns: 34mm 1fr;

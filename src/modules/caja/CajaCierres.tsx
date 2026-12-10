@@ -19,6 +19,7 @@ interface Grupo {
   turnos: number;
   ingresos: number;
   egresos: number;
+  retiros: number;
   efectivo: number;
   transferencia: number;
   qr: number;
@@ -33,12 +34,13 @@ function agrupar(filas: FilaCierre[], por: 'dia' | 'recepcionista'): Grupo[] {
     const clave = por === 'dia' ? f.abierta_en.slice(0, 10) : f.usuario;
     let g = grupos.get(clave);
     if (!g) {
-      g = { clave, rotulo: por === 'dia' ? fechaCorta(clave) : clave, turnos: 0, ingresos: 0, egresos: 0, efectivo: 0, transferencia: 0, qr: 0, tarjeta: 0, diferencia: 0, conDiferencia: 0 };
+      g = { clave, rotulo: por === 'dia' ? fechaCorta(clave) : clave, turnos: 0, ingresos: 0, egresos: 0, retiros: 0, efectivo: 0, transferencia: 0, qr: 0, tarjeta: 0, diferencia: 0, conDiferencia: 0 };
       grupos.set(clave, g);
     }
     g.turnos++;
     g.ingresos += f.ingresos;
     g.egresos += f.egresos;
+    g.retiros += f.retiros;
     g.efectivo += f.efectivo;
     g.transferencia += f.transferencia;
     g.qr += f.qr;
@@ -85,13 +87,14 @@ export function CajaCierres() {
     (t, f) => ({
       ingresos: t.ingresos + f.ingresos,
       egresos: t.egresos + f.egresos,
+      retiros: t.retiros + f.retiros,
       efectivo: t.efectivo + f.efectivo,
       transferencia: t.transferencia + f.transferencia,
       qr: t.qr + f.qr,
       tarjeta: t.tarjeta + f.tarjeta,
       diferencia: t.diferencia + (f.diferencia ?? 0),
     }),
-    { ingresos: 0, egresos: 0, efectivo: 0, transferencia: 0, qr: 0, tarjeta: 0, diferencia: 0 },
+    { ingresos: 0, egresos: 0, retiros: 0, efectivo: 0, transferencia: 0, qr: 0, tarjeta: 0, diferencia: 0 },
   );
 
   return (
@@ -166,8 +169,13 @@ export function CajaCierres() {
                 )}
                 <th className="num">Ingresos</th>
                 <th className="num">Egresos</th>
+                <th className="num" title="Retiros para depósito bancario. No son gastos.">
+                  Al banco
+                </th>
                 <th className="num">Efectivo</th>
-                <th className="num">Transferencia</th>
+                <th className="num" title="Transferencia">
+                  Transf.
+                </th>
                 <th className="num">QR</th>
                 <th className="num">Tarjeta</th>
                 {agrupacion === 'turno' && (
@@ -198,6 +206,7 @@ export function CajaCierres() {
                       <td>{f.usuario}</td>
                       <td className="num">{num(f.ingresos)}</td>
                       <td className="num">{f.egresos ? num(f.egresos) : <span className="tenue">0</span>}</td>
+                      <td className="num">{f.retiros ? num(f.retiros) : <span className="tenue">0</span>}</td>
                       <td className="num">{num(f.efectivo)}</td>
                       <td className="num">{num(f.transferencia)}</td>
                       <td className="num">{num(f.qr)}</td>
@@ -215,6 +224,7 @@ export function CajaCierres() {
                       <td className="num">{g.turnos}</td>
                       <td className="num">{num(g.ingresos)}</td>
                       <td className="num">{g.egresos ? num(g.egresos) : <span className="tenue">0</span>}</td>
+                      <td className="num">{g.retiros ? num(g.retiros) : <span className="tenue">0</span>}</td>
                       <td className="num">{num(g.efectivo)}</td>
                       <td className="num">{num(g.transferencia)}</td>
                       <td className="num">{num(g.qr)}</td>
@@ -234,6 +244,7 @@ export function CajaCierres() {
                 {agrupacion !== 'turno' && <td className="num">{filas.length}</td>}
                 <td className="num">{num(total.ingresos)}</td>
                 <td className="num">{num(total.egresos)}</td>
+                <td className="num">{num(total.retiros)}</td>
                 <td className="num">{num(total.efectivo)}</td>
                 <td className="num">{num(total.transferencia)}</td>
                 <td className="num">{num(total.qr)}</td>
@@ -299,6 +310,12 @@ function CajonCierre({ cajaId, alCerrar }: { cajaId: number; alCerrar: () => voi
             <dd className="num">{gs(data.arqueo.ingresos_gs)}</dd>
             <dt>Egresos del turno</dt>
             <dd className="num">{gs(data.arqueo.egresos_gs)}</dd>
+            {data.arqueo.retiros_gs > 0 && (
+              <>
+                <dt>Retirado para el banco</dt>
+                <dd className="num">{gs(data.arqueo.retiros_gs)}</dd>
+              </>
+            )}
           </dl>
           {data.caja.observaciones && <Aviso icono="nota">{data.caja.observaciones}</Aviso>}
 

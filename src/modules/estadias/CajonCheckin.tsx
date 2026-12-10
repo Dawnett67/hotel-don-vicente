@@ -2,13 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, consulta, ErrorApi, mensajeDe } from '../../api';
-import { useConfig, useRefrescar } from '../../datos';
+import { useConfig, useRefrescar, useTiposCliente } from '../../datos';
 import { Icono } from '../../design/Icono';
 import { Area, Aviso, Boton, Cajon, Campo, CampoTexto, Cargando, Entrada, Etiqueta, Interruptor, Selector, useAvisar, useConfirmar } from '../../design/ui';
+import { textoDescuento } from '../../../shared/tipos';
 import { diasEntre, edad, fechaCorta, gs, hoy, noches, nombreCompleto, personas, sumarDias } from '../../formato';
 import type { ClienteResumen } from '../clientes/DialogoCliente';
 import { AvisoNoDeseado, BuscadorCliente, FichaCliente } from '../clientes/SelectorCliente';
 import { useTablero } from '../tablero/Tablero';
+import { descuentoElegido, descuentoParaEnviar, descuentosDisponibles, eleccionValida, SelectorDescuento, SIN_DESCUENTO, type EleccionDescuento } from './SelectorDescuento';
 
 interface Props {
   habitacionId?: number;
@@ -41,6 +43,8 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
   const [vehiculo, setVehiculo] = useState<number | ''>('');
   const [nuevoVehiculo, setNuevoVehiculo] = useState<{ chapa: string; modelo: string; color: string } | null>(null);
   const [observaciones, setObservaciones] = useState('');
+  const [descuento, setDescuento] = useState<EleccionDescuento>(SIN_DESCUENTO);
+  const tiposCliente = useTiposCliente();
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -54,6 +58,13 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
     setDesayuno(!!r.con_desayuno);
     if (r.observaciones) setObservaciones(r.observaciones);
   }, [reserva.data]);
+
+  const ficha = useQuery({ queryKey: ['clientes', titular?.id, 'ficha'], queryFn: () => api.get(`/clientes/${titular!.id}`), enabled: !!titular });
+  useEffect(() => {
+    const tipoId: number | null = ficha.data?.cliente?.tipo_cliente_id ?? null;
+    const propio = descuentosDisponibles(tiposCliente.data).find((t) => t.id === tipoId);
+    setDescuento(propio ? { clase: 'tipo', tipo_id: propio.id } : SIN_DESCUENTO);
+  }, [ficha.data?.cliente?.id, tiposCliente.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const frecuentes = useQuery({
     queryKey: ['clientes', titular?.id, 'acompanantes'],
@@ -83,14 +94,21 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
   const excedido = !!elegida && ocupan > elegida.capacidad_max;
   const cantidadNoches = Math.max(1, diasEntre(hoy(), salida));
 
+  const aplicado = descuentoElegido(descuento, tiposCliente.data);
   const estimacion = useQuery({
-    queryKey: ['cotizar', elegida?.tipo_id, pagan, salida, titular?.id, desayuno],
-    queryFn: async () => {
-      const descuento = titular ? ((await api.get(`/clientes/${titular.id}`)).cliente.descuento_pct ?? 0) : 0;
-      return api.get(
-        `/tarifas/cotizar${consulta({ tipo_id: elegida!.tipo_id, personas: Math.max(1, pagan), desde: hoy(), hasta: salida, descuento_pct: descuento, desayunos: desayuno ? Math.max(1, pagan) : 0 })}`,
-      );
-    },
+    queryKey: ['cotizar', elegida?.tipo_id, pagan, salida, aplicado?.modo, aplicado?.valor, desayuno],
+    queryFn: () =>
+      api.get(
+        `/tarifas/cotizar${consulta({
+          tipo_id: elegida!.tipo_id,
+          personas: Math.max(1, pagan),
+          desde: hoy(),
+          hasta: salida,
+          descuento_modo: aplicado?.modo,
+          descuento_valor: aplicado?.valor,
+          desayunos: desayuno ? Math.max(1, pagan) : 0,
+        })}`,
+      ),
     enabled: !!elegida && salida > hoy(),
     retry: false,
   });
@@ -114,6 +132,7 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
         desayuno,
         observaciones,
         confirmar_no_deseado: confirmarNoDeseado,
+        descuento: descuentoParaEnviar(descuento),
       });
       await refrescar();
       avisar.exito(`Check-in registrado en la habitación ${elegida?.numero}`);
@@ -148,7 +167,7 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
       pie={
         <>
           <Boton onClick={alCerrar}>Cancelar</Boton>
-          <Boton type="submit" variante="primario" icono="entrar" ocupado={guardando} disabled={!titular || !habitacion || excedido || salida <= hoy()}>
+          <Boton type="submit" variante="primario" icono="entrar" ocupado={guardando} disabled={!titular || !habitacion || excedido || salida <= hoy() || !eleccionValida(descuento)}>
             Confirmar check-in
           </Boton>
         </>
@@ -293,6 +312,7 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
                   </Boton>
                 </div>
               )}
+              <SelectorDescuento valor={descuento} alCambiar={setDescuento} />
               <Interruptor activo={desayuno} alCambiar={setDesayuno}>
                 Con desayuno todos los días{negocio ? ` (${gs(negocio.precio_desayuno)} por persona)` : ''}
               </Interruptor>
@@ -311,6 +331,12 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
                       Alojamiento · {noches(estimacion.data.noches.length)} · {personas(Math.max(1, pagan))}
                     </dt>
                     <dd className="num">{gs(estimacion.data.alojamiento)}</dd>
+                    {aplicado && (
+                      <>
+                        <dt>Descuento incluido</dt>
+                        <dd>{textoDescuento(aplicado)}</dd>
+                      </>
+                    )}
                     {estimacion.data.desayunos > 0 && (
                       <>
                         <dt>Desayunos</dt>

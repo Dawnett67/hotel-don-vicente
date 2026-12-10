@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 // Regla pura: el precio que se muestra en gris sale del mismo cálculo que usa la cuenta.
 import { precioNoche, type Tarifario as TarifarioDominio } from '../../../server/domain/tarifas';
+import { descuentoDe, textoDescuento, type ModoDescuento } from '../../../shared/tipos';
 import { api, mensajeDe } from '../../api';
 import { useConfig, useRefrescar, useTiposHabitacion, type TipoCliente, type TipoHabitacion } from '../../datos';
-import { Aviso, Boton, Campo, CampoTexto, Cargando, Entrada, EntradaMonto, Etiqueta, Selector, useAvisar, useConfirmar } from '../../design/ui';
+import { Aviso, Boton, Campo, CampoTexto, Cargando, Entrada, EntradaMonto, Etiqueta, Segmentos, Selector, useAvisar, useConfirmar } from '../../design/ui';
 import { diasEntre, fecha, gs, hoy } from '../../formato';
 import { Catalogo, Seccion } from './comunes';
 
@@ -426,11 +427,13 @@ export function Temporadas() {
   );
 }
 
-// ───────────────────────── RF-12: tipos de cliente
+// ───────────────────────── RF-12: descuentos por tipo de cliente
 
 interface ValoresTipoCliente {
   nombre: string;
-  descuento: string;
+  modo: ModoDescuento;
+  porcentaje: string;
+  monto: number | null;
   activo: boolean;
 }
 
@@ -440,32 +443,59 @@ export function TiposCliente() {
   return (
     <Catalogo<TipoCliente, ValoresTipoCliente>
       ruta="/tipos-cliente"
-      titulo="Tipos de cliente"
-      descripcion="Descuento especial según el tipo de cliente: frecuente, empresa y otros. Se aplica al alojamiento y a las personas adicionales, no a consumos ni daños."
-      rotuloNuevo="Nuevo tipo"
-      rotuloEditar="Editar tipo de cliente"
+      titulo="Descuentos"
+      descripcion="Descuento sobre el alojamiento por tipo de cliente, por ejemplo vendedores. Puede ser un porcentaje o un monto fijo por noche. Recepción lo aplica en el check-in a cualquier cliente cuando hace falta; no alcanza a consumos ni daños."
+      rotuloNuevo="Nuevo descuento"
+      rotuloEditar="Editar descuento"
       iconoVacio="porcentaje"
       angosta
       nombreDe={(t) => t.nombre}
       columnas={[
         { titulo: 'Tipo de cliente', celda: (t) => <span className="cfg-nombre">{t.nombre}</span> },
-        { titulo: 'Descuento sobre el alojamiento', num: true, celda: (t) => (t.descuento_pct > 0 ? `${String(t.descuento_pct).replace('.', ',')} %` : <span className="tenue">Sin descuento</span>) },
+        { titulo: 'Descuento sobre el alojamiento', num: true, celda: (t) => (descuentoDe(t) ? textoDescuento(descuentoDe(t)) : <span className="tenue">Sin descuento</span>) },
       ]}
-      vacio={() => ({ nombre: '', descuento: '0', activo: true })}
-      deFila={(t) => ({ nombre: t.nombre, descuento: String(t.descuento_pct).replace('.', ','), activo: !!t.activo })}
-      aCuerpo={(v) => ({ nombre: v.nombre.trim(), descuento_pct: aPorcentaje(v.descuento) || 0, activo: v.activo })}
-      valido={(v) => !!v.nombre.trim() && aPorcentaje(v.descuento) >= 0 && aPorcentaje(v.descuento) <= 100}
+      vacio={() => ({ nombre: '', modo: 'monto', porcentaje: '0', monto: null, activo: true })}
+      deFila={(t) => ({ nombre: t.nombre, modo: t.descuento_modo, porcentaje: String(t.descuento_pct).replace('.', ','), monto: t.descuento_monto || null, activo: !!t.activo })}
+      aCuerpo={(v) => ({
+        nombre: v.nombre.trim(),
+        descuento_modo: v.modo,
+        descuento_pct: v.modo === 'porcentaje' ? aPorcentaje(v.porcentaje) || 0 : 0,
+        descuento_monto: v.modo === 'monto' ? (v.monto ?? 0) : 0,
+        activo: v.activo,
+      })}
+      valido={(v) => !!v.nombre.trim() && (v.modo === 'monto' ? (v.monto ?? 0) >= 0 : aPorcentaje(v.porcentaje) >= 0 && aPorcentaje(v.porcentaje) <= 100)}
       formulario={(v, cambiar) => (
         <>
-          <CampoTexto rotulo="Nombre" valor={v.nombre} alCambiar={(nombre) => cambiar({ nombre })} autoFocus placeholder="Empresa" />
-          <Campo rotulo="Descuento" ayuda="Porcentaje entre 0 y 100" error={aPorcentaje(v.descuento) > 100 ? 'No puede superar el 100 %' : undefined}>
-            {(id) => (
-              <div className="con-prefijo" style={{ width: 140 }}>
-                <span className="prefijo">%</span>
-                <Entrada id={id} className="entrada-num" inputMode="decimal" value={v.descuento} onChange={(e) => cambiar({ descuento: e.target.value.replace(/[^\d,.]/g, '') })} />
-              </div>
-            )}
-          </Campo>
+          <CampoTexto rotulo="Tipo de cliente" valor={v.nombre} alCambiar={(nombre) => cambiar({ nombre })} autoFocus placeholder="Vendedor" />
+          <div className="campo">
+            <span className="rotulo">Cómo se descuenta</span>
+            <Segmentos<ModoDescuento>
+              valor={v.modo}
+              alCambiar={(modo) => cambiar({ modo })}
+              opciones={[
+                { valor: 'monto', rotulo: 'Monto fijo por noche', icono: 'dinero' },
+                { valor: 'porcentaje', rotulo: 'Porcentaje', icono: 'porcentaje' },
+              ]}
+            />
+          </div>
+          {v.modo === 'monto' ? (
+            <Campo rotulo="Monto que se descuenta por noche" ayuda="Se resta de la tarifa de cada noche, una sola vez por habitación">
+              {(id) => (
+                <div style={{ width: 200 }}>
+                  <EntradaMonto id={id} valor={v.monto} alCambiar={(monto) => cambiar({ monto })} placeholder="0" />
+                </div>
+              )}
+            </Campo>
+          ) : (
+            <Campo rotulo="Porcentaje de descuento" ayuda="Entre 0 y 100, sobre el alojamiento y las personas adicionales" error={aPorcentaje(v.porcentaje) > 100 ? 'No puede superar el 100 %' : undefined}>
+              {(id) => (
+                <div className="con-prefijo" style={{ width: 140 }}>
+                  <span className="prefijo">%</span>
+                  <Entrada id={id} className="entrada-num" inputMode="decimal" value={v.porcentaje} onChange={(e) => cambiar({ porcentaje: e.target.value.replace(/[^\d,.]/g, '') })} />
+                </div>
+              )}
+            </Campo>
+          )}
         </>
       )}
     />

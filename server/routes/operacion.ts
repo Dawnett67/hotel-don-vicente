@@ -314,14 +314,14 @@ export function rutasOperacion() {
       c,
       z.object({
         tipo: z.enum(['ingreso', 'egreso']),
-        concepto: z.enum(['retiro', 'aporte', 'otro']),
+        // el retiro para el banco tiene su propia ruta (/caja/retiros), que exige el banco y deja el registro
+        concepto: z.enum(['aporte', 'otro']),
         forma_pago: formaPago.default('efectivo'),
         moneda: z.string().optional(),
         monto: z.number().positive('El monto debe ser mayor a cero'),
         descripcion: z.string().trim().min(1, 'Describa el movimiento'),
       }),
     );
-    if (d.concepto === 'retiro' && d.tipo !== 'egreso') throw invalido('Un retiro es un egreso');
     if (d.concepto === 'aporte' && d.tipo !== 'ingreso') throw invalido('Un ingreso a caja es un ingreso');
     return c.json(caja.registrarMovimiento(ctxDe(c), d), 201);
   });

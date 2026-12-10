@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { NOMBRE_ESTADO } from '../../../shared/tipos';
 import { api, mensajeDe } from '../../api';
 import { useRefrescar } from '../../datos';
 import { Aviso, Boton, Cajon, Etiqueta, useAvisar, useConfirmar } from '../../design/ui';
 import { fechaCorta, fechaHoraCorta, gs, personas } from '../../formato';
+import { useSesion } from '../../sesion';
+import { DialogoHabitacion } from '../configuracion/Habitaciones';
 import { ICONO_ESTADO, type HabitacionTablero } from './Tablero';
 
 const TONO = { libre: 'verde', ocupada: 'bordo', reservada: 'ambar', limpieza: 'azul', fuera_servicio: 'gris' } as const;
@@ -20,6 +23,8 @@ export function CajonHabitacion({ habitacion: h, alCerrar, alCheckin }: Props) {
   const refrescar = useRefrescar();
   const avisar = useAvisar();
   const confirmar = useConfirmar();
+  const { esAdmin } = useSesion();
+  const [editando, setEditando] = useState(false);
   const estado = h.estado_visible;
 
   const cambiarEstado = async (nuevo: 'libre' | 'limpieza' | 'fuera_servicio') => {
@@ -160,7 +165,19 @@ export function CajonHabitacion({ habitacion: h, alCerrar, alCheckin }: Props) {
             </div>
           </div>
         )}
+        {esAdmin && (
+          <div className="columna" style={{ gap: 8 }}>
+            <hr className="separador" />
+            <span className="seccion-titulo">Datos de la habitación</span>
+            <div>
+              <Boton icono="editar" onClick={() => setEditando(true)}>
+                Editar número y tipo
+              </Boton>
+            </div>
+          </div>
+        )}
       </div>
+      {editando && <DialogoHabitacion habitacionId={h.id} ocupada={estado === 'ocupada'} alCerrar={() => setEditando(false)} />}
     </Cajon>
   );
 }

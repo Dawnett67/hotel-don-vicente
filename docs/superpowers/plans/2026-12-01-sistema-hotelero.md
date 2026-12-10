@@ -19,6 +19,20 @@ Pendiente de verificar fuera de este entorno:
 - **Impresora térmica real**: el ticket se generó como PDF de 80 mm de ancho y una sola página; falta la prueba en la impresora física del hotel (botón de prueba en Configuración › Impresión).
 - **Proveedor de factura electrónica**: probado con el simulador y con un proveedor caído. Falta adaptar `server/facturacion/proveedores.ts` al formato del proveedor que se elija.
 
+## Ajustes pedidos por el hotel (10 de diciembre de 2026)
+
+| Pedido | Cómo quedó |
+|---|---|
+| Datos de ejemplo con 8 habitaciones por piso | 3 plantas de 8 (101–108, 201–208, 301–308), con todos los tipos en cada planta |
+| Editar los gastos | Botón *Editar* en cada fila; se corrigen todos los datos. Si el gasto salió de la caja abierta, también se corrige su egreso; si esa caja ya cerró, se avisa |
+| Quitar "Particular"; descuento solo a vendedores, con monto configurable | Queda un único tipo, *Vendedor*, con monto fijo por noche o porcentaje (Configuración › Descuentos). La migración 2 quita los tipos que no se usan |
+| Aplicar el descuento a cualquier cliente cuando haga falta | Se elige en el check-in o se cambia con la estadía abierta. El administrador puede poner uno puntual con motivo. Queda en auditoría |
+| Retiro de caja para depositar en el banco, con registro, sin restar de la ganancia | Caja › *Retiro para el banco*: baja el efectivo esperado, no cuenta como egreso ni como gasto. Pestaña *Retiros al banco* con boleta, comprobante impreso y columna *Al banco* en los cierres |
+| Factura con el IVA calculado para copiar al formato físico | *Datos para la factura*: valores por columna (exentas, 5 %, 10 %), subtotales, total en números y en letras, liquidación del IVA. Se ve en pantalla y se imprime como guía |
+| Editar números de habitaciones y tipos | Desde el tablero (administrador) o desde Configuración. Una reserva hecha para esa habitación la sigue si cambia de tipo |
+
+Verificación de esta tanda: 265 pruebas automáticas, verificación de tipos sin errores y recorrido de 23 pasos en navegador sobre la aplicación compilada. El instalador de Windows todavía es el anterior: hay que generar uno nuevo para llevar estos cambios a la PC del hotel.
+
 ## Forma de trabajo
 
 - **Pruebas primero** en las reglas de negocio: se escribe la prueba, se la ve fallar, se programa lo mínimo para que pase.

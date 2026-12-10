@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { descuentoDe, textoDescuento } from '../../../shared/tipos';
 import { api, ErrorApi, mensajeDe } from '../../api';
 import { useRefrescar, useTiposCliente } from '../../datos';
 import { Area, Aviso, Boton, Campo, CampoTexto, Dialogo, Selector } from '../../design/ui';
@@ -120,7 +121,7 @@ export function DialogoCliente({ cliente, inicial, breve, titulo, alCerrar, alGu
         <CampoTexto rotulo="Teléfono" valor={d.telefono} alCambiar={cambiar('telefono')} inputMode="tel" />
         {!breve && (
           <>
-            <Campo rotulo="Tipo de cliente" ayuda="Define el descuento sobre el alojamiento">
+            <Campo rotulo="Tipo de cliente" ayuda="Si tiene descuento, se propone solo en cada check-in">
               {(id) => (
                 <Selector id={id} value={d.tipo_cliente_id} onChange={(e) => cambiar('tipo_cliente_id')(e.target.value)}>
                   <option value="">Sin tipo</option>
@@ -129,7 +130,7 @@ export function DialogoCliente({ cliente, inicial, breve, titulo, alCerrar, alGu
                     .map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.nombre}
-                        {t.descuento_pct > 0 ? ` (${t.descuento_pct} % de descuento)` : ''}
+                        {descuentoDe(t) ? ` (descuento: ${textoDescuento(descuentoDe(t))})` : ''}
                       </option>
                     ))}
                 </Selector>

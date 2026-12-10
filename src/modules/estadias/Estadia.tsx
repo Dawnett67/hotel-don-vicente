@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { NOMBRE_CONCEPTO, NOMBRE_CONCEPTO_MOVIMIENTO, NOMBRE_FORMA_PAGO, type ConceptoCargo, type ConceptoMovimiento } from '../../../shared/tipos';
+import { NOMBRE_CONCEPTO, NOMBRE_CONCEPTO_MOVIMIENTO, NOMBRE_FORMA_PAGO, textoDescuento, type ConceptoCargo, type ConceptoMovimiento } from '../../../shared/tipos';
 import { api, ErrorApi, mensajeDe } from '../../api';
 import { useConfig, useRefrescar } from '../../datos';
 import { imprimir } from '../../escritorio';
@@ -12,14 +12,15 @@ import { Pagina } from '../../layout/Shell';
 import { useSesion } from '../../sesion';
 import { ICONO_FORMA_PAGO } from '../caja/EditorPagos';
 import { BuscadorCliente } from '../clientes/SelectorCliente';
+import { DialogoFactura } from './DialogoFactura';
 import { DialogoSalida } from './DialogoSalida';
-import { DialogoAjusteCargo, DialogoAjusteGeneral, DialogoCambioHabitacion, DialogoCobro, DialogoConsumo, DialogoDano, DialogoObjeto } from './DialogosEstadia';
+import { DialogoAjusteCargo, DialogoAjusteGeneral, DialogoCambioHabitacion, DialogoCobro, DialogoConsumo, DialogoDano, DialogoDescuento, DialogoObjeto } from './DialogosEstadia';
 import './estadia.css';
 import type { Cargo, DetalleEstadia } from './tipos';
 
 const ORDEN: ConceptoCargo[] = ['alojamiento', 'persona_adicional', 'desayuno', 'hora_extra', 'dia_adicional', 'consumo', 'dano', 'ajuste'];
 
-type Ventana = 'consumo' | 'cobro' | 'dano' | 'ajuste' | 'habitacion' | 'objeto' | 'salida' | null;
+type Ventana = 'consumo' | 'cobro' | 'dano' | 'ajuste' | 'habitacion' | 'objeto' | 'salida' | 'descuento' | null;
 
 export function Estadia() {
   const { id } = useParams();
@@ -32,6 +33,7 @@ export function Estadia() {
   const [ventana, setVentana] = useState<Ventana>(null);
   const [cargoAjuste, setCargoAjuste] = useState<Cargo | null>(null);
   const [agregando, setAgregando] = useState(false);
+  const [facturaDe, setFacturaDe] = useState<number | null>(null);
 
   const consulta = useQuery({ queryKey: ['estadia', id], queryFn: () => api.get<DetalleEstadia>(`/estadias/${id}`) });
   const d = consulta.data;
@@ -306,6 +308,9 @@ export function Estadia() {
                         Reenviar
                       </Boton>
                     )}
+                    <Boton tam="s" icono="factura" onClick={() => setFacturaDe(c.id)}>
+                      Datos para la factura
+                    </Boton>
                     <Boton tam="s" icono="imprimir" onClick={() => imprimir(`/imprimir/comprobante/${c.id}`, 'ticket').catch((err) => avisar.error(mensajeDe(err)))}>
                       Ticket
                     </Boton>
@@ -415,14 +420,20 @@ export function Estadia() {
                   <dd>{[d.vehiculo.chapa, d.vehiculo.modelo, d.vehiculo.color].filter(Boolean).join(' · ')}</dd>
                 </>
               )}
-              {e.descuento_pct > 0 && (
-                <>
-                  <dt>Descuento</dt>
-                  <dd>
-                    {e.descuento_pct} % · {e.descuento_motivo}
-                  </dd>
-                </>
-              )}
+              <dt>Descuento</dt>
+              <dd>
+                <span className="fila" style={{ justifyContent: 'flex-end', gap: 8 }}>
+                  <span>
+                    {d.descuento ? textoDescuento(d.descuento) : <span className="tenue">Sin descuento</span>}
+                    {d.descuento && e.descuento_motivo && <span className="suave"> · {e.descuento_motivo}</span>}
+                  </span>
+                  {activa && (
+                    <Boton tam="s" icono="porcentaje" onClick={() => setVentana('descuento')}>
+                      {d.descuento ? 'Cambiar' : 'Aplicar'}
+                    </Boton>
+                  )}
+                </span>
+              </dd>
               {d.titular.telefono && (
                 <>
                   <dt>Teléfono</dt>
@@ -545,6 +556,8 @@ export function Estadia() {
       {ventana === 'habitacion' && <DialogoCambioHabitacion detalle={d} alCerrar={() => setVentana(null)} />}
       {ventana === 'objeto' && <DialogoObjeto estadiaId={e.id} alCerrar={() => setVentana(null)} />}
       {ventana === 'salida' && <DialogoSalida detalle={d} alCerrar={() => setVentana(null)} />}
+      {ventana === 'descuento' && <DialogoDescuento detalle={d} alCerrar={() => setVentana(null)} />}
+      {facturaDe != null && <DialogoFactura comprobanteId={facturaDe} alCerrar={() => setFacturaDe(null)} />}
       {cargoAjuste && <DialogoAjusteCargo cargo={cargoAjuste} alCerrar={() => setCargoAjuste(null)} />}
     </Pagina>
   );

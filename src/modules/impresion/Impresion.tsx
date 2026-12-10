@@ -8,6 +8,8 @@ import logoColor from '../../assets/logo/logo.svg';
 import logoNegro from '../../assets/logo/logo-negro.svg';
 import { useConfig } from '../../datos';
 import { Aviso, Boton, Cargando } from '../../design/ui';
+import { datosFactura } from '../../../shared/factura';
+import { guaraniesEnLetras } from '../../../shared/letras';
 import { ahoraLocal, fecha, fechaHora, monto as montoMoneda, num } from '../../formato';
 import './impresion.css';
 
@@ -255,6 +257,7 @@ function Comprobante() {
               ))}
               <hr />
               <Par a="TOTAL Gs." b={num(d.totales.total)} clase="total" />
+              {d.totales.total >= 0 && <div className="chico">Son: {guaraniesEnLetras(d.totales.total)}.</div>}
               <hr />
               {d.pagos.map((p, n) => (
                 <Par key={n} a={rotuloPago(p)} b={`${p.tipo === 'egreso' ? '− ' : ''}${num(p.monto_gs)}`} />
@@ -396,6 +399,7 @@ function Comprobante() {
                 <Par a="Total Gs." b={num(d.totales.total)} clase="total" />
               </div>
             </div>
+            {d.totales.total >= 0 && <div className="en-letras">Total a pagar: {guaraniesEnLetras(d.totales.total)}.</div>}
 
             {esFactura && c.cdc && (
               <div className="electronico">
@@ -413,6 +417,67 @@ function Comprobante() {
               {!esFactura && <div>Comprobante interno. No válido como factura.</div>}
               {d.pie}
             </div>
+          </Hoja>
+        );
+      }}
+    </Documento>
+  );
+}
+
+// ───────────────────────── Guía para copiar a la factura preimpresa
+
+function DatosFactura() {
+  const { id } = useParams();
+  const config = useConfig();
+  const consulta = useQuery({ queryKey: ['comprobante', id], queryFn: () => api.get<DatosComprobante>(`/comprobantes/${id}`) });
+  return (
+    <Documento consulta={consulta}>
+      {() => {
+        const d = consulta.data!.documento;
+        const f = datosFactura(d.items);
+        const columna = (r: (typeof f.renglones)[number]) =>
+          r.gravado_10 != null ? `10 %: ${num(r.gravado_10)}` : r.gravado_5 != null ? `5 %: ${num(r.gravado_5)}` : `Exentas: ${num(r.exentas)}`;
+        return (
+          <Hoja formato="ticket" config={config.data!} listo>
+            <div className="centro">
+              <div className="titulo-doc">Datos para la factura</div>
+              <div className="chico">Guía para copiar al talonario. No es un comprobante.</div>
+            </div>
+            <hr />
+            <Par a="Fecha de emisión" b={fecha(d.fecha)} />
+            <Par a="Condición de venta" b="Contado" />
+            <Par a="Nombre o razón social" b={d.receptor.nombre} />
+            <Par a="RUC o C.I." b={d.receptor.documento ?? '—'} />
+            <hr />
+            {f.renglones.map((r, n) => (
+              <div className="item" key={n}>
+                <div className="fuerte">
+                  {num(r.cantidad)} × {r.descripcion}
+                </div>
+                <Par a={`P. unitario ${num(r.precio_unitario)}`} b={columna(r)} />
+              </div>
+            ))}
+            <hr />
+            <div className="fuerte">Subtotales</div>
+            <Par a="Exentas" b={num(f.subtotal_exentas)} />
+            <Par a="5 %" b={num(f.subtotal_5)} />
+            <Par a="10 %" b={num(f.subtotal_10)} />
+            <hr />
+            <Par a="TOTAL A PAGAR Gs." b={num(f.total)} clase="total" />
+            {f.total_en_letras && <div>Son: {f.total_en_letras}.</div>}
+            <hr />
+            <div className="fuerte">Liquidación del IVA</div>
+            <Par a="(5 %)" b={num(f.iva_5)} />
+            <Par a="(10 %)" b={num(f.iva_10)} />
+            <Par a="Total IVA" b={num(f.iva_total)} clase="fuerte" />
+            {d.estadia && (
+              <>
+                <hr />
+                <div className="centro chico">
+                  Habitación {d.estadia.habitacion} · comprobante del sistema N.º {d.numero}
+                </div>
+              </>
+            )}
           </Hoja>
         );
       }}
@@ -542,11 +607,13 @@ function Cierre() {
         const caja = d.caja;
         const cerrada = !!caja.cerrada_en;
         const arqueos = d.arqueos as { moneda: string; inicial: number; esperado: number | null; contado: number | null; diferencia: number | null }[];
-        const movimientos = (d.movimientos as { anulado: number; tipo: string; concepto: ConceptoMovimiento; monto_gs: number }[]).filter((m) => !m.anulado);
+        const movimientos = (d.movimientos as { anulado: number; tipo: string; concepto: ConceptoMovimiento; monto_gs: number; descripcion: string | null; referencia: string | null }[]).filter((m) => !m.anulado);
         const egresos = new Map<string, number>();
-        for (const m of movimientos.filter((x) => x.tipo === 'egreso')) {
+        // Los retiros para el banco van aparte: sacan efectivo del cajón, pero no son un gasto.
+        for (const m of movimientos.filter((x) => x.tipo === 'egreso' && x.concepto !== 'retiro')) {
           egresos.set(m.concepto, (egresos.get(m.concepto) ?? 0) + m.monto_gs);
         }
+        const retiros = movimientos.filter((x) => x.tipo === 'egreso' && x.concepto === 'retiro');
         return (
           <Hoja formato="ticket" config={config.data!} listo>
             <EncabezadoTicket config={config.data!} />
@@ -573,6 +640,17 @@ function Cierre() {
               <Par key={concepto} a={NOMBRE_CONCEPTO_MOVIMIENTO[concepto as ConceptoMovimiento]} b={num(total)} />
             ))}
             <Par a="Total de egresos" b={num(d.arqueo.egresos_gs)} clase="fuerte" />
+            {retiros.length > 0 && (
+              <>
+                <hr />
+                <div className="fuerte">Retiros para el banco</div>
+                {retiros.map((r, n) => (
+                  <Par key={n} a={`${r.descripcion ?? 'Depósito'}${r.referencia ? ` · boleta ${r.referencia}` : ''}`} b={num(r.monto_gs)} />
+                ))}
+                <Par a="Total retirado" b={num(d.arqueo.retiros_gs ?? 0)} clase="fuerte" />
+                <div className="chico">No es un gasto: no resta de la ganancia.</div>
+              </>
+            )}
             <hr />
             <div className="fuerte">Efectivo en caja</div>
             {(d.arqueo.efectivo as { moneda: string; inicial: number; esperado: number }[]).map((e) => {
@@ -595,6 +673,49 @@ function Cierre() {
             {caja.observaciones && <div>Observaciones: {caja.observaciones}</div>}
             <div className="firma">Entrega</div>
             <div className="firma">Recibe</div>
+          </Hoja>
+        );
+      }}
+    </Documento>
+  );
+}
+
+// ───────────────────────── Comprobante de retiro para depósito bancario
+
+function Retiro() {
+  const { id } = useParams();
+  const config = useConfig();
+  const consulta = useQuery({ queryKey: ['caja', 'retiros', id, 'impresion'], queryFn: () => api.get(`/caja/retiros/${id}`) });
+  return (
+    <Documento consulta={consulta}>
+      {() => {
+        const r = consulta.data as {
+          id: number; fecha: string; moneda: string; monto: number; monto_gs: number;
+          descripcion: string | null; referencia: string | null; usuario: string; turno_nombre: string; anulado: number;
+        };
+        return (
+          <Hoja formato="ticket" config={config.data!} listo>
+            <EncabezadoTicket config={config.data!} />
+            <hr />
+            <div className="centro">
+              <div className="titulo-doc">Retiro de caja</div>
+              <div className="fuerte">Para depósito bancario · N.º {r.id}</div>
+              {!!r.anulado && <div className="fuerte">ANULADO</div>}
+            </div>
+            <hr />
+            <Par a="Fecha" b={fechaHora(r.fecha)} />
+            <Par a="Turno" b={r.turno_nombre} />
+            <Par a="Retiró" b={r.usuario} />
+            <hr />
+            <Par a="Banco o cuenta" b={r.descripcion ?? '—'} />
+            <Par a="Boleta de depósito" b={r.referencia ?? '________________'} />
+            <hr />
+            <Par a={r.moneda === 'PYG' ? 'MONTO RETIRADO Gs.' : `MONTO RETIRADO ${r.moneda}`} b={r.moneda === 'PYG' ? num(r.monto) : montoMoneda(r.monto, r.moneda)} clase="total" />
+            {r.moneda === 'PYG' ? <div className="chico">Son: {guaraniesEnLetras(r.monto)}.</div> : <Par a="Equivale a Gs." b={num(r.monto_gs)} />}
+            <hr />
+            <div className="centro chico">Este retiro no es un gasto: el dinero pasa de la caja al banco.</div>
+            <div className="firma">Entrega (caja)</div>
+            <div className="firma">Recibe (quien deposita)</div>
           </Hoja>
         );
       }}
@@ -652,9 +773,11 @@ export function Impresion() {
   return (
     <Routes>
       <Route path="comprobante/:id" element={<Comprobante />} />
+      <Route path="datos-factura/:id" element={<DatosFactura />} />
       <Route path="cuenta/:id" element={<Cuenta />} />
       <Route path="sena/:id" element={<Sena />} />
       <Route path="cierre/:id" element={<Cierre />} />
+      <Route path="retiro/:id" element={<Retiro />} />
       <Route path="prueba" element={<Prueba />} />
     </Routes>
   );

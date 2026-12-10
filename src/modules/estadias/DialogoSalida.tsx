@@ -10,6 +10,7 @@ import { Aviso, Boton, Campo, CampoTexto, Cargando, Casilla, Dialogo, Entrada, E
 import { ahoraLocal, fechaHoraCorta, gs, hora, noches, nombreCompleto } from '../../formato';
 import { useSesion } from '../../sesion';
 import { EditorPagos, lineaVacia, pagosCompletos, pagosParaEnviar, type LineaPago } from '../caja/EditorPagos';
+import { DialogoFactura } from './DialogoFactura';
 import type { DetalleEstadia, VistaSalida } from './tipos';
 
 const ORDEN: ConceptoCargo[] = ['alojamiento', 'persona_adicional', 'desayuno', 'hora_extra', 'dia_adicional', 'consumo', 'dano', 'ajuste'];
@@ -41,6 +42,7 @@ export function DialogoSalida({ detalle, alCerrar }: { detalle: DetalleEstadia; 
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [factura, setFactura] = useState(false);
 
   const vista = useQuery({
     queryKey: ['estadia', id, 'salida', salida],
@@ -59,6 +61,9 @@ export function DialogoSalida({ detalle, alCerrar }: { detalle: DetalleEstadia; 
     }
   };
 
+  if (resultado && factura) {
+    return <DialogoFactura comprobanteId={resultado.comprobante.id} alCerrar={() => setFactura(false)} />;
+  }
   if (resultado) {
     const cerrar = () => {
       alCerrar();
@@ -68,9 +73,13 @@ export function DialogoSalida({ detalle, alCerrar }: { detalle: DetalleEstadia; 
       <Dialogo
         titulo="Check-out registrado"
         descripcion={`Habitación ${detalle.habitacion.numero} · pasa a "En limpieza"`}
+        ancho="ancho"
         alCerrar={cerrar}
         pie={
           <>
+            <Boton icono="factura" onClick={() => setFactura(true)}>
+              Datos para la factura
+            </Boton>
             <Boton icono="imprimir" onClick={() => imprimirComprobante(resultado.comprobante.id, 'a4')}>
               Imprimir en A4
             </Boton>

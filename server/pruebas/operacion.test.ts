@@ -480,7 +480,7 @@ describe('caja', () => {
   it('un movimiento anulado deja de contar y guarda quién lo anuló y por qué', async () => {
     const e = await entorno();
     await abrirCaja(e, 100000);
-    const m = await e.ok(e.recepcion('POST', '/caja/movimientos', { tipo: 'egreso', concepto: 'retiro', monto: 30000, descripcion: 'Compra de hielo' }));
+    const m = await e.ok(e.recepcion('POST', '/caja/movimientos', { tipo: 'egreso', concepto: 'otro', monto: 30000, descripcion: 'Compra de hielo' }));
     let caja = (await e.ok(e.recepcion('GET', '/caja'))).abierta;
     expect(caja.arqueo.efectivo[0].esperado).toBe(70000);
     await e.ok(e.recepcion('POST', `/caja/movimientos/${m.id}/anular`, { motivo: 'Monto mal cargado' }));
@@ -687,6 +687,13 @@ describe('retiro de caja para depósito bancario', () => {
       [300000, '000-7790'],
     ]);
     expect((await e.ok(e.recepcion('GET', '/caja/retiros?desde=2026-11-01&hasta=2026-11-30'))).retiros).toEqual([]);
+  });
+
+  it('el retiro para el banco solo se registra por su ruta, con el banco', async () => {
+    const e = await entorno('2026-12-01T08:00:00');
+    await abrirCaja(e, 500000);
+    const generico = await e.recepcion('POST', '/caja/movimientos', { tipo: 'egreso', concepto: 'retiro', monto: 100000, descripcion: 'Al banco' });
+    expect(generico.status).toBe(400);
   });
 
   it('un retiro anulado vuelve a contar como efectivo en caja y sale del total', async () => {

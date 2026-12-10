@@ -129,6 +129,17 @@ async function esperarServidor() {
       await p.locator('.est-totales .saldo dd').getByText('220.000').waitFor();
     });
 
+    await paso('aplica el descuento de vendedor a la estadía de un cliente cualquiera', async () => {
+      await p.locator('.est-columna').getByText('Sin descuento').waitFor();
+      await p.getByRole('button', { name: 'Aplicar', exact: true }).click();
+      const descuento = p.locator('.dialogo');
+      await descuento.getByLabel('Descuento').selectOption({ label: 'Vendedor · Gs. 20.000 por noche' });
+      await descuento.getByRole('button', { name: 'Guardar descuento' }).click();
+      // 200.000 de la doble menos 20.000 por noche, más los 20.000 de consumo
+      await p.locator('.est-totales .saldo dd').getByText('200.000').waitFor();
+      await p.locator('.est-columna').getByText('Gs. 20.000 por noche').first().waitFor();
+    });
+
     await paso('hace el check-out con cobro mixto y ve el comprobante', async () => {
       await p.getByRole('button', { name: 'Check-out', exact: true }).click();
       const salida = p.locator('.dialogo');
@@ -136,11 +147,25 @@ async function esperarServidor() {
       await salida.getByLabel('Monto').first().fill('120000');
       await salida.getByRole('button', { name: 'Agregar otra forma de pago' }).click();
       await salida.locator('.pago-linea').nth(1).getByRole('button', { name: 'Transferencia' }).click();
-      assert.equal(await salida.locator('.pago-linea').nth(1).getByLabel('Monto').inputValue(), '100.000');
+      assert.equal(await salida.locator('.pago-linea').nth(1).getByLabel('Monto').inputValue(), '80.000');
       await salida.locator('.pago-linea').nth(1).getByLabel('Referencia').fill('TRX-991');
-      await salida.getByRole('button', { name: /Cobrar Gs\. 220\.000 y cerrar/ }).click();
+      await salida.getByRole('button', { name: /Cobrar Gs\. 200\.000 y cerrar/ }).click();
       await p.getByRole('heading', { name: 'Check-out registrado' }).waitFor();
       await p.getByText('Comprobante interno').first().waitFor();
+    });
+
+    await paso('muestra los datos para la factura con el IVA ya calculado', async () => {
+      await p.locator('.dialogo').getByRole('button', { name: 'Datos para la factura' }).click();
+      const factura = p.locator('.dialogo');
+      await factura.getByRole('heading', { name: 'Datos para la factura' }).waitFor();
+      await factura.getByText('Guaraníes doscientos mil').waitFor();
+      await factura.getByText('Ana Benítez').waitFor();
+      await factura.getByText('1234567').waitFor();
+      // todo va al 10 %: 200.000 / 11 = 18.182
+      assert.equal((await factura.locator('.fac-subtotal td.num').allInnerTexts()).join(' | '), '0 | 0 | 200.000');
+      assert.equal((await factura.locator('.fac-liquidacion strong').allInnerTexts()).join(' | '), '0 | 18.182 | 18.182');
+      await factura.getByRole('button', { name: 'Listo' }).click();
+      await p.getByRole('heading', { name: 'Check-out registrado' }).waitFor();
       await p.getByRole('button', { name: 'Listo' }).click();
       await p.waitForURL(`${BASE}/`);
     });
@@ -155,18 +180,45 @@ async function esperarServidor() {
     await paso('el comprobante impreso muestra la cuenta completa', async () => {
       await p.goto(`${BASE}/imprimir/comprobante/1?formato=ticket`);
       const ticket = p.locator('.imp-ticket');
-      await ticket.getByText('220.000').first().waitFor();
-      for (const texto of ['Cerveza lata', 'Efectivo', 'Transferencia', 'Ana Benítez']) await ticket.getByText(texto).first().waitFor();
+      await ticket.getByText('200.000').first().waitFor();
+      for (const texto of ['Cerveza lata', 'Efectivo', 'Transferencia', 'Ana Benítez', 'Guaraníes doscientos mil']) await ticket.getByText(texto).first().waitFor();
       await p.waitForFunction(() => window.__listoParaImprimir === true);
     });
 
-    await paso('la caja espera 320.000 en efectivo y cierra con la diferencia', async () => {
+    await paso('retira 100.000 de la caja para el banco y queda el registro', async () => {
       await p.goto(`${BASE}/caja`);
       await p.locator('.cifra', { hasText: 'Efectivo esperado en caja' }).getByText('320.000').waitFor();
-      await p.locator('.cifra', { hasText: 'Transferencia' }).getByText('100.000').waitFor();
+      await p.locator('.cifra', { hasText: 'Transferencia' }).getByText('80.000').waitFor();
+      await p.getByRole('button', { name: 'Retiro para el banco' }).click();
+      const retiro = p.locator('.dialogo');
+      // no deja retirar más de lo que hay en el cajón
+      await retiro.getByLabel('Monto a retirar').fill('900000');
+      await retiro.getByLabel('Banco o cuenta de destino').fill('Banco Continental');
+      await retiro.getByText(/No se puede retirar más de lo que hay/).waitFor();
+      assert.equal(await retiro.getByRole('button', { name: 'Registrar retiro' }).isDisabled(), true);
+      await retiro.getByLabel('Monto a retirar').fill('100000');
+      await retiro.getByRole('button', { name: 'Registrar retiro' }).click();
+      await p.getByRole('heading', { name: 'Retiro registrado' }).waitFor();
+      await p.locator('.dialogo').getByRole('button', { name: 'Listo' }).click();
+      await p.locator('.cifra', { hasText: 'Efectivo esperado en caja' }).getByText('220.000').waitFor();
+      await p.locator('.cifra', { hasText: 'Retirado al banco' }).getByText('100.000').waitFor();
+      // el retiro no es un egreso: los egresos del turno siguen en cero
+      assert.equal(await p.locator('.cifra', { hasText: 'Egresos' }).locator('.valor').innerText(), '0');
+
+      await p.getByRole('tab', { name: 'Retiros al banco' }).click();
+      const fila = p.locator('tr', { hasText: 'Banco Continental' });
+      await fila.getByText('Falta cargar').waitFor();
+      await fila.getByRole('button', { name: 'Cargar boleta' }).click();
+      await p.locator('.dialogo').getByLabel('N.º de boleta de depósito').fill('4500123');
+      await p.locator('.dialogo').getByRole('button', { name: 'Guardar boleta' }).click();
+      await fila.getByText('4500123').waitFor();
+    });
+
+    await paso('la caja espera 220.000 en efectivo y cierra con la diferencia', async () => {
+      await p.getByRole('tab', { name: 'Turno actual' }).click();
       await p.getByRole('button', { name: 'Cerrar caja' }).click();
       const cierre = p.locator('.dialogo');
-      await cierre.locator('input.entrada-num').first().fill('315000');
+      await cierre.locator('input.entrada-num').first().fill('215000');
       await cierre.getByText('5.000').first().waitFor();
       await cierre.getByRole('button', { name: /Cerrar caja/ }).click();
       await p.getByRole('heading', { name: 'Caja cerrada' }).waitFor();
@@ -190,6 +242,34 @@ async function esperarServidor() {
       assert.equal((await pedirApi('/config')).cuerpo.negocio.recargo_hora_extra, 12000);
     });
 
+    await paso('cambia el monto del descuento de vendedores', async () => {
+      await p.getByRole('link', { name: 'Descuentos' }).click();
+      const fila = p.locator('tr', { hasText: 'Vendedor' });
+      await fila.getByText('Gs. 20.000 por noche').waitFor();
+      await fila.getByRole('button', { name: 'Editar' }).click();
+      const descuento = p.locator('.dialogo');
+      await descuento.getByLabel('Monto que se descuenta por noche').fill('25000');
+      await descuento.getByRole('button', { name: 'Guardar' }).click();
+      await fila.getByText('Gs. 25.000 por noche').waitFor();
+      assert.equal(await p.getByText('Particular', { exact: true }).count(), 0, 'ya no existe el tipo Particular');
+    });
+
+    await paso('edita el número y el tipo de una habitación desde el tablero', async () => {
+      await p.getByRole('link', { name: 'Tablero', exact: true }).click();
+      await celda('108').waitFor();
+      assert.equal(await p.locator('button.hab').count(), 24);
+      await celda('108').click();
+      await p.getByRole('button', { name: 'Editar número y tipo' }).click();
+      const habitacion = p.locator('.dialogo');
+      await habitacion.getByLabel('Número').fill('110');
+      await habitacion.getByLabel('Tipo de habitación').selectOption({ label: 'Matrimonial' });
+      await habitacion.getByRole('button', { name: 'Guardar cambios' }).click();
+      await celda('110').locator('.hab-tipo', { hasText: 'Matrimonial' }).waitFor();
+      assert.equal(await celda('108').count(), 0);
+      await p.keyboard.press('Escape');
+      await p.getByRole('link', { name: 'Configuración', exact: true }).click();
+    });
+
     await paso('las tarifas se ven por tipo de habitación y cantidad de personas', async () => {
       await p.getByRole('link', { name: 'Tarifas', exact: true }).click();
       for (const tipo of ['Single', 'Matrimonial', 'Doble para 4', 'Triple']) await p.getByText(tipo, { exact: true }).first().waitFor();
@@ -207,6 +287,17 @@ async function esperarServidor() {
       await gasto.getByRole('button', { name: 'Registrar gasto' }).click();
       await p.locator('table').getByText('Factura de luz').waitFor();
       await p.locator('table').getByText('350.000').first().waitFor();
+    });
+
+    await paso('edita el gasto: corrige el monto y la descripción', async () => {
+      await p.locator('tr', { hasText: 'Factura de luz' }).getByRole('button', { name: 'Editar' }).click();
+      const gasto = p.locator('.dialogo');
+      await gasto.getByRole('heading', { name: 'Editar gasto' }).waitFor();
+      await gasto.getByLabel('Descripción').fill('Factura de luz de noviembre');
+      await gasto.getByLabel('Monto').fill('365000');
+      await gasto.getByRole('button', { name: 'Guardar cambios' }).click();
+      await p.locator('table').getByText('Factura de luz de noviembre').waitFor();
+      await p.locator('table').getByText('365.000').first().waitFor();
     });
 
     await paso('el consumo descontó el inventario y una entrada lo repone', async () => {
@@ -229,8 +320,11 @@ async function esperarServidor() {
       });
       const resumen = (await pedirApi(`/reportes/resumen?desde=${hoy}&hasta=${hoy}`)).cuerpo;
       const texto = JSON.stringify(resumen);
-      assert.ok(texto.includes('220000'), 'los ingresos del día deben ser 220.000');
-      assert.ok(texto.includes('350000'), 'los gastos del día deben ser 350.000');
+      assert.equal(resumen.periodo.ingresos, 200000, 'los ingresos del día deben ser 200.000');
+      assert.equal(resumen.periodo.gastos, 365000, 'los gastos del día deben ser 365.000');
+      // el retiro de 100.000 para el banco no resta: resultado = ingresos − gastos
+      assert.equal(resumen.periodo.resultado, 200000 - 365000, 'el retiro para el banco no debe restar de la ganancia');
+      assert.ok(texto.includes('200000'));
       const excel = await pedirApi(`/reportes/excel?desde=${hoy}&hasta=${hoy}`);
       assert.equal(excel.status, 200);
       assert.ok(excel.tipo.includes('spreadsheetml') && excel.cuerpo > 5000, 'el Excel debe tener contenido');

@@ -9,13 +9,14 @@ import { fechaHora, gs, hora, monto as formatoMonto, num } from '../../formato';
 import { Pagina, useCaja } from '../../layout/Shell';
 import { useSesion } from '../../sesion';
 import { CajaCierres } from './CajaCierres';
-import { DialogoCierre, DialogoCierreHecho, DialogoMovimiento } from './DialogosCaja';
+import { CajaRetiros } from './CajaRetiros';
+import { DialogoCierre, DialogoCierreHecho, DialogoMovimiento, DialogoRetiroBanco } from './DialogosCaja';
 import { ICONO_FORMA_PAGO } from './EditorPagos';
 import { TablaMovimientos } from './TablaMovimientos';
 import type { DetalleCaja, EstadoCaja, MovimientoCaja } from './tiposCaja';
 import './caja.css';
 
-type Pestana = 'turno' | 'cierres';
+type Pestana = 'turno' | 'retiros' | 'cierres';
 type Filtro = 'todos' | 'ingreso' | 'egreso';
 
 interface Turno {
@@ -31,6 +32,7 @@ export function Caja() {
   const estado = consulta.data as EstadoCaja | undefined;
   const [pestana, setPestana] = useState<Pestana>('turno');
   const [movimiento, setMovimiento] = useState<'ingreso' | 'egreso' | null>(null);
+  const [retirando, setRetirando] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   const [cerrada, setCerrada] = useState<DetalleCaja | null>(null);
 
@@ -54,7 +56,10 @@ export function Caja() {
               Ingreso a caja
             </Boton>
             <Boton icono="menos" onClick={() => setMovimiento('egreso')}>
-              Retiro o egreso
+              Egreso
+            </Boton>
+            <Boton icono="banco" onClick={() => setRetirando(true)}>
+              Retiro para el banco
             </Boton>
             <Boton variante="primario" icono="candado" onClick={() => setCerrando(true)}>
               Cerrar caja
@@ -69,6 +74,7 @@ export function Caja() {
           alCambiar={setPestana}
           opciones={[
             { valor: 'turno', rotulo: 'Turno actual', icono: 'caja' },
+            { valor: 'retiros', rotulo: 'Retiros al banco', icono: 'banco' },
             { valor: 'cierres', rotulo: 'Cierres', icono: 'historial' },
           ]}
         />
@@ -76,6 +82,8 @@ export function Caja() {
 
       {pestana === 'cierres' ? (
         <CajaCierres />
+      ) : pestana === 'retiros' ? (
+        <CajaRetiros />
       ) : consulta.isLoading ? (
         <Cargando />
       ) : consulta.error || !estado ? (
@@ -87,6 +95,7 @@ export function Caja() {
       )}
 
       {movimiento && <DialogoMovimiento tipo={movimiento} alCerrar={() => setMovimiento(null)} />}
+      {retirando && abierta && <DialogoRetiroBanco detalle={abierta} alCerrar={() => setRetirando(false)} />}
       {cerrando && abierta && (
         <DialogoCierre
           detalle={abierta}
@@ -305,7 +314,15 @@ function TurnoAbierto({ detalle }: { detalle: DetalleCaja }) {
           <div className="cifra">
             <div className="rotulo">Egresos</div>
             <div className="valor">{num(arqueo.egresos_gs)}</div>
-            <div className="nota">vueltos, retiros y pagos</div>
+            <div className="nota">vueltos, gastos y pagos</div>
+          </div>
+          <div className="cifra">
+            <div className="rotulo">
+              <Icono nombre="banco" tam={15} />
+              Retirado al banco
+            </div>
+            <div className="valor">{num(arqueo.retiros_gs)}</div>
+            <div className="nota">no resta de la ganancia</div>
           </div>
         </div>
       </section>

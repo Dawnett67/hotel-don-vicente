@@ -14,6 +14,8 @@ interface OpcionesCatalogo<S extends ZodRawShape> {
   orden: string;
   /** Validaciones de negocio antes de guardar. `id` viene definido al editar. */
   validar?: (ctx: Ctx, datos: Record<string, unknown>, id?: number) => void;
+  /** Ajustes que dependen del cambio, dentro de la misma transacción que la edición. */
+  alEditar?: (ctx: Ctx, antes: Record<string, unknown>, despues: Record<string, unknown>) => void;
   /** Quién puede modificar. Por defecto solo el administrador. */
   escritura?: 'admin' | 'todos';
 }
@@ -53,9 +55,17 @@ export function catalogo<S extends ZodRawShape>(o: OpcionesCatalogo<S>) {
     if (!antes) throw noEncontrado(o.etiqueta);
     const datos = (await leer(c, o.esquema.partial())) as Record<string, unknown>;
     o.validar?.(ctx, { ...antes, ...datos }, id);
-    guardar(() => ctx.db.actualizar(o.tabla, id, datos as Record<string, Param>), o.etiqueta);
-    const despues = ctx.db.get(`SELECT * FROM ${o.tabla} WHERE id = ?`, id);
-    ctx.auditar({ accion: 'editar', entidad: o.entidad, entidad_id: id, antes, despues });
+    const despues = guardar(
+      () =>
+        ctx.db.tx(() => {
+          ctx.db.actualizar(o.tabla, id, datos as Record<string, Param>);
+          const fila = ctx.db.get<Record<string, unknown>>(`SELECT * FROM ${o.tabla} WHERE id = ?`, id)!;
+          o.alEditar?.(ctx, antes as Record<string, unknown>, fila);
+          ctx.auditar({ accion: 'editar', entidad: o.entidad, entidad_id: id, antes, despues: fila });
+          return fila;
+        }),
+      o.etiqueta,
+    );
     return c.json(despues);
   });
 

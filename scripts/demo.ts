@@ -102,7 +102,8 @@ function nuevoCliente(opciones: { nino?: boolean } = {}): number {
   // los niños nacen antes del año simulado, para que la fecha nunca sea futura
   const anioActual = Number(ctx.hoy().slice(0, 4));
   const anio = opciones.nino ? entre(anioActual - 9, anioActual - 1) : entre(1956, 2004);
-  const tipo = opciones.nino ? null : pesos<number | null>([[null, 70], [tipoCliente('Particular'), 14], [tipoCliente('Frecuente'), 10], [tipoCliente('Empresa'), 6]]);
+  // uno de cada diez clientes es vendedor, con su descuento configurado
+  const tipo = opciones.nino ? null : pesos<number | null>([[null, 90], [tipoCliente('Vendedor'), 10]]);
   const id = clientes.crearCliente(ctx, {
     nombre: elegir(NOMBRES),
     apellido: `${elegir(APELLIDOS)}${azar() < 0.25 ? ` ${elegir(APELLIDOS)}` : ''}`,
@@ -186,6 +187,8 @@ function hacerCheckin(fecha: string, reserva?: { id: number; cliente_id: number;
         salida_prevista: salida,
         desayuno: azar() < 0.35,
         confirmar_no_deseado: true,
+        // a veces recepción aplica el descuento de vendedor a un cliente que no lo tiene asignado
+        ...(azar() < 0.03 ? { descuento: { tipo_id: tipoCliente('Vendedor') } } : {}),
       });
       estadias.entregarObjeto(ctx, id, 'Llave de la habitación', 1);
       if (azar() < 0.7) estadias.entregarObjeto(ctx, id, 'Control remoto del televisor', 1);
@@ -240,6 +243,24 @@ function eventosDelDia(fecha: string): Evento[] {
       },
     },
   ];
+  // Retiro para el banco: cuando en la caja se juntó efectivo, se deposita y queda el registro
+  eventos.push({
+    hora: '13:20',
+    hacer: () => {
+      const abierta = ctx.caja();
+      if (!abierta) return;
+      const enCaja = caja.detalleCaja(ctx, abierta.id).arqueo.efectivo.find((e) => e.moneda === 'PYG')?.esperado ?? 0;
+      const monto = Math.floor((enCaja - 300_000) / 50_000) * 50_000;
+      if (monto < 500_000) return;
+      const esHoy = fecha === hoyReal;
+      caja.retirarParaBanco(ctx, {
+        monto,
+        banco: elegir(['Banco Continental · cta. cte. 12-345678', 'Banco Continental · cta. cte. 12-345678', 'Banco Itaú · caja de ahorro 800-1234']),
+        boleta: esHoy || azar() < 0.1 ? null : String(entre(4_100_000, 4_999_999)),
+      });
+    },
+  });
+
   const semana = new Date(`${fecha}T12:00:00`).getDay();
   const mes = Number(fecha.slice(5, 7));
   const temporada = mes === 12 || mes === 1 || mes === 7 ? 1.25 : mes === 3 || mes === 4 ? 1.1 : 1;

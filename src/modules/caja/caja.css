@@ -131,6 +131,20 @@ a.caja-origen:hover {
 .caja-tabla-ancha {
   overflow-x: auto;
 }
+/* Trece columnas de cifras: menos aire entre ellas para que entren sin desplazarse */
+.caja-tabla-ancha .tabla th,
+.caja-tabla-ancha .tabla td {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+.caja-tabla-ancha .tabla th:first-child,
+.caja-tabla-ancha .tabla td:first-child {
+  padding-left: 12px;
+}
+.caja-tabla-ancha .tabla th:last-child,
+.caja-tabla-ancha .tabla td:last-child {
+  padding-right: 12px;
+}
 .caja-nota-pie {
   margin-top: 10px;
   font-size: var(--t-12);

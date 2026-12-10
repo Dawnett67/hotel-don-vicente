@@ -31,7 +31,21 @@ Antes de empezar a trabajar, como administrador:
 4. **Configuración › Habitaciones y Tarifas**: corregir los datos de ejemplo con los reales.
 5. **Configuración › Reglas de negocio**: revisar horario de check-out, recargo por hora, hora de corte, edad de niños sin costo y precio del desayuno.
 
-La base arranca con 24 habitaciones, tarifas y productos de ejemplo. Todo se edita desde Configuración.
+La base arranca con 24 habitaciones de ejemplo (3 plantas de 8), tarifas y productos. Todo se edita desde Configuración.
+
+## Tareas frecuentes
+
+| Para… | Dónde |
+|---|---|
+| Cambiar el número, el tipo o la planta de una habitación | **Tablero** › clic en la habitación › *Editar número y tipo* (administrador), o **Configuración › Habitaciones** |
+| Cambiar los tipos de habitación y su capacidad | **Configuración › Tipos de habitación** |
+| Definir el descuento de vendedores (monto fijo por noche o porcentaje) | **Configuración › Descuentos** |
+| Aplicar un descuento a cualquier cliente | En el **check-in** (campo *Descuento*) o, con la estadía abierta, *Descuento › Aplicar* |
+| Sacar efectivo de la caja para depositarlo | **Caja** › *Retiro para el banco*. Queda en la pestaña *Retiros al banco*, con su boleta, y **no resta de la ganancia** |
+| Copiar los datos a la factura del talonario | Al terminar el check-out, o desde la estadía: *Datos para la factura*. Trae cada valor en su columna (exentas, 5 %, 10 %), el total en letras y la liquidación del IVA |
+| Corregir un gasto | **Gastos** › *Editar* en la fila |
+
+Una instalación que ya está en uso conserva sus habitaciones y sus datos al actualizar: la base se adapta sola al abrir la versión nueva. Los datos de ejemplo de 8 habitaciones por planta solo se cargan en una base nueva.
 
 ## Dónde quedan los datos
 

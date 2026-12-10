@@ -1,7 +1,7 @@
 /** Consultas compartidas entre pantallas. Una sola clave por dato para que se actualicen juntas. */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import type { Config } from '../shared/tipos';
+import type { Config, ModoDescuento } from '../shared/tipos';
 import { api } from './api';
 
 export function useConfig() {
@@ -56,7 +56,10 @@ export function useProductos() {
 export interface TipoCliente {
   id: number;
   nombre: string;
+  /** 'porcentaje' usa `descuento_pct`; 'monto' usa `descuento_monto` (guaraníes por noche). */
+  descuento_modo: ModoDescuento;
   descuento_pct: number;
+  descuento_monto: number;
   activo: number;
 }
 

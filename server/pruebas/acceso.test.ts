@@ -130,3 +130,62 @@ describe('contraseñas iniciales', () => {
     expect((await ok(admin('GET', '/tablero'))).contrasenas_iniciales).toEqual(['recepcion']);
   });
 });
+
+describe('editar número y tipo de las habitaciones (RF-05, RF-07)', () => {
+  it('el administrador cambia el número, el tipo y la planta; recepción no puede', async () => {
+    const e = await entorno();
+    const hab = e.habitacion('108');
+    const tipos = (await e.ok(e.admin('GET', '/tipos-habitacion'))) as { id: number; nombre: string; capacidad_min: number; capacidad_max: number }[];
+    const matrimonial = tipos.find((t) => t.nombre === 'Matrimonial')!;
+
+    expect((await e.recepcion('PUT', `/habitaciones/${hab.id}`, { numero: '110' })).status).toBe(403);
+
+    const editada = await e.ok(
+      e.admin('PUT', `/habitaciones/${hab.id}`, { numero: '110', tipo_id: matrimonial.id, piso: 'Anexo', capacidad_min: 1, capacidad_max: 2, camas: '1 cama matrimonial' }),
+    );
+    expect(editada).toMatchObject({ numero: '110', tipo_id: matrimonial.id, piso: 'Anexo' });
+
+    const tablero = await e.ok(e.recepcion('GET', '/tablero'));
+    expect(tablero.habitaciones.find((h: { id: number }) => h.id === hab.id)).toMatchObject({ numero: '110', tipo: 'Matrimonial', piso: 'Anexo' });
+  });
+
+  it('no deja repetir un número que ya usa otra habitación', async () => {
+    const e = await entorno();
+    const r = await e.admin('PUT', `/habitaciones/${e.habitacion('108').id}`, { numero: '101' });
+    expect(r.status).toBe(409);
+    expect(r.body.error.mensaje).toMatch(/ya existe/);
+  });
+
+  it('una reserva hecha para esa habitación sigue a la habitación cuando cambia de tipo', async () => {
+    const e = await entorno('2026-12-01T08:00:00');
+    const hab = e.habitacion('106'); // Doble
+    const tipos = (await e.ok(e.admin('GET', '/tipos-habitacion'))) as { id: number; nombre: string }[];
+    const triple = tipos.find((t) => t.nombre === 'Triple')!;
+    const { id: cliente } = await e.ok(e.recepcion('POST', '/clientes', { nombre: 'Ana', apellido: 'Benítez', documento: '1234567' }));
+    const reserva = await e.ok(
+      e.recepcion('POST', '/reservas', { cliente_id: cliente, habitacion_id: hab.id, fecha_entrada: '2026-12-10', fecha_salida: '2026-12-12', personas: 2 }),
+    );
+    expect(reserva.tipo_id).toBe(hab.tipo_id);
+
+    await e.ok(e.admin('PUT', `/habitaciones/${hab.id}`, { tipo_id: triple.id, capacidad_min: 3, capacidad_max: 6 }));
+
+    const despues = await e.ok(e.recepcion('GET', `/reservas/${reserva.id}`));
+    expect(despues).toMatchObject({ habitacion_id: hab.id, tipo_id: triple.id });
+  });
+
+  it('no deja bajar la capacidad por debajo de las personas que están alojadas', async () => {
+    const e = await entorno('2026-12-01T14:00:00');
+    await e.ok(e.recepcion('POST', '/caja/abrir', { iniciales: { PYG: 0 } }));
+    const hab = e.habitacion('106');
+    const { id: titular } = await e.ok(e.recepcion('POST', '/clientes', { nombre: 'Ana', apellido: 'Benítez', documento: '1234567', fecha_nacimiento: '1985-05-05' }));
+    const { id: otro } = await e.ok(e.recepcion('POST', '/clientes', { nombre: 'Luis', apellido: 'Rojas', documento: '2222222', fecha_nacimiento: '1986-01-01' }));
+    await e.ok(e.recepcion('POST', '/estadias', { habitacion_id: hab.id, titular_id: titular, acompanantes: [otro], salida_prevista: '2026-12-03' }));
+
+    const r = await e.admin('PUT', `/habitaciones/${hab.id}`, { capacidad_min: 1, capacidad_max: 1 });
+    expect(r.status).toBe(400);
+    expect(r.body.error.mensaje).toMatch(/2 personas alojadas/);
+
+    // el número sí se puede corregir con la habitación ocupada
+    expect((await e.admin('PUT', `/habitaciones/${hab.id}`, { numero: '106-B' })).status).toBe(200);
+  });
+});

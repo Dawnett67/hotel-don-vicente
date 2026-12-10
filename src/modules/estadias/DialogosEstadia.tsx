@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { api, mensajeDe } from '../../api';
-import { useMonedas, useProductos, useRefrescar } from '../../datos';
+import { textoDescuento } from '../../../shared/tipos';
+import { useMonedas, useProductos, useRefrescar, useTiposCliente } from '../../datos';
 import { Area, Aviso, Boton, Campo, CampoTexto, Cargando, Contador, Dialogo, EntradaMonto, Segmentos, Selector, useAvisar } from '../../design/ui';
 import { gs, personas } from '../../formato';
 import { EditorPagos, lineaVacia, pagosCompletos, pagosParaEnviar, totalPagos, type LineaPago } from '../caja/EditorPagos';
 import { useTablero } from '../tablero/Tablero';
+import { descuentoElegido, descuentoParaEnviar, eleccionDeEstadia, eleccionValida, SelectorDescuento, type EleccionDescuento } from './SelectorDescuento';
 import type { Cargo, DetalleEstadia } from './tipos';
 
 /** Envía, refresca todo y cierra. Devuelve el estado para el botón y el aviso de error. */
@@ -348,6 +350,39 @@ export function DialogoObjeto({ estadiaId, alCerrar }: { estadiaId: number; alCe
         </Campo>
         {objeto === '__otro' && <CampoTexto rotulo="Descripción" valor={otro} alCambiar={setOtro} autoFocus />}
         <Campo rotulo="Cantidad">{() => <Contador valor={cantidad} alCambiar={setCantidad} min={1} max={20} />}</Campo>
+        {error && <Aviso tono="error">{error}</Aviso>}
+      </div>
+    </Dialogo>
+  );
+}
+
+// ───────────────────────── RF-12: descuento de la estadía, para cualquier cliente
+
+export function DialogoDescuento({ detalle, alCerrar }: { detalle: DetalleEstadia; alCerrar: () => void }) {
+  const tipos = useTiposCliente();
+  const [eleccion, setEleccion] = useState<EleccionDescuento>(() => eleccionDeEstadia(detalle.estadia, detalle.descuento));
+  const { enviar, error, ocupado } = useEnvio(alCerrar, 'Descuento actualizado. La cuenta se recalculó.');
+  const nuevo = descuentoElegido(eleccion, tipos.data);
+  const cambio = textoDescuento(nuevo) !== textoDescuento(detalle.descuento) || eleccion.clase === 'puntual';
+
+  return (
+    <Dialogo
+      titulo="Descuento de la estadía"
+      descripcion={`Habitación ${detalle.habitacion.numero} · ahora: ${textoDescuento(detalle.descuento).toLowerCase()}`}
+      alCerrar={alCerrar}
+      alEnviar={() => enviar(() => api.put(`/estadias/${detalle.estadia.id}/descuento`, { descuento: descuentoParaEnviar(eleccion) }))}
+      pie={
+        <>
+          <Boton onClick={alCerrar}>Cancelar</Boton>
+          <Boton type="submit" variante="primario" icono="check" ocupado={ocupado} disabled={!cambio || !eleccionValida(eleccion)}>
+            Guardar descuento
+          </Boton>
+        </>
+      }
+    >
+      <div className="columna">
+        <SelectorDescuento valor={eleccion} alCambiar={setEleccion} />
+        <Aviso tono="info">Se recalculan todas las noches de esta estadía con el descuento elegido. El cambio queda en la auditoría con su usuario.</Aviso>
         {error && <Aviso tono="error">{error}</Aviso>}
       </div>
     </Dialogo>

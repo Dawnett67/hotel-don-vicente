@@ -7,7 +7,7 @@ import { Icono } from '../../design/Icono';
 import { Area, Aviso, Boton, Campo, CampoTexto, Dialogo, EntradaMonto, Etiqueta, Segmentos, Selector, useAvisar } from '../../design/ui';
 import { fechaHora, gs, monto as formatoMonto } from '../../formato';
 import { ICONO_FORMA_PAGO } from './EditorPagos';
-import { lecturaDiferencia, type DetalleCaja } from './tiposCaja';
+import { lecturaDiferencia, type DetalleCaja, type Retiro } from './tiposCaja';
 
 const nombreMoneda = (monedas: Moneda[], codigo: string) => monedas.find((m) => m.codigo === codigo)?.nombre ?? codigo;
 
@@ -31,7 +31,6 @@ const CONCEPTOS = {
     { valor: 'otro', rotulo: 'Otro ingreso', ayuda: 'Un cobro que no corresponde a una estadía ni a una reserva.' },
   ],
   egreso: [
-    { valor: 'retiro', rotulo: 'Retiro de caja', ayuda: 'Dinero que sale del cajón para guardarlo o depositarlo.' },
     { valor: 'otro', rotulo: 'Otro egreso', ayuda: 'Una compra o un pago menor hecho con dinero de la caja.' },
   ],
 } as const;
@@ -68,7 +67,7 @@ export function DialogoMovimiento({ tipo, alCerrar }: { tipo: 'ingreso' | 'egres
 
   return (
     <Dialogo
-      titulo={tipo === 'ingreso' ? 'Ingreso a caja' : 'Retiro o egreso'}
+      titulo={tipo === 'ingreso' ? 'Ingreso a caja' : 'Egreso de caja'}
       descripcion="Queda en la caja del turno con su usuario, la fecha y la hora."
       alCerrar={alCerrar}
       alEnviar={guardar}
@@ -138,6 +137,139 @@ export function DialogoMovimiento({ tipo, alCerrar }: { tipo: 'ingreso' | 'egres
           placeholder={tipo === 'ingreso' ? 'Por ejemplo: cambio para el turno' : 'Por ejemplo: compra de hielo'}
         />
         {sinCotizacion && <Aviso tono="alerta">Falta cargar la cotización de {elegida!.nombre}.</Aviso>}
+        {error && <Aviso tono="error">{error}</Aviso>}
+      </div>
+    </Dialogo>
+  );
+}
+
+// ───────────────────────── Retiro para depósito bancario
+
+const CLAVE_BANCO = 'hdv.ultimoBanco';
+
+/** Imprime el comprobante de un retiro y avisa si la impresión no se pudo iniciar. */
+export function useImprimirRetiro() {
+  const avisar = useAvisar();
+  return async (retiroId: number) => {
+    try {
+      await imprimir(`/imprimir/retiro/${retiroId}`);
+    } catch (e) {
+      avisar.error(mensajeDe(e));
+    }
+  };
+}
+
+/**
+ * Saca efectivo de la caja para depositarlo en el banco. Queda registrado con banco, boleta y usuario.
+ * No es un gasto: no resta de la ganancia del día ni del mes.
+ */
+export function DialogoRetiroBanco({ detalle, alCerrar }: { detalle: DetalleCaja; alCerrar: () => void }) {
+  const refrescar = useRefrescar();
+  const monedas = (useMonedas().data ?? []).filter((m) => m.activa);
+  const imprimirRetiro = useImprimirRetiro();
+  const conEfectivo = detalle.arqueo.efectivo.filter((e) => e.esperado > 0);
+  const [moneda, setMoneda] = useState(conEfectivo[0]?.moneda ?? 'PYG');
+  const [monto, setMonto] = useState<number | null>(null);
+  const [banco, setBanco] = useState(() => localStorage.getItem(CLAVE_BANCO) ?? '');
+  const [boleta, setBoleta] = useState('');
+  const [observacion, setObservacion] = useState('');
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [hecho, setHecho] = useState<Retiro | null>(null);
+
+  const enCaja = detalle.arqueo.efectivo.find((e) => e.moneda === moneda)?.esperado ?? 0;
+  const elegida = monedas.find((m) => m.codigo === moneda);
+  const excede = monto != null && monto > enCaja;
+
+  const guardar = async () => {
+    setError('');
+    setGuardando(true);
+    try {
+      const retiro = await api.post<Retiro>('/caja/retiros', { monto, moneda, banco, boleta: boleta || null, observacion: observacion || null });
+      localStorage.setItem(CLAVE_BANCO, banco.trim());
+      await refrescar();
+      setHecho(retiro);
+    } catch (e) {
+      setError(mensajeDe(e));
+      setGuardando(false);
+    }
+  };
+
+  if (hecho) {
+    return (
+      <Dialogo
+        titulo="Retiro registrado"
+        descripcion="Quedó en el registro de retiros para el banco."
+        alCerrar={alCerrar}
+        pie={
+          <>
+            <Boton icono="imprimir" onClick={() => imprimirRetiro(hecho.id)}>
+              Imprimir comprobante
+            </Boton>
+            <Boton variante="primario" icono="check" onClick={alCerrar}>
+              Listo
+            </Boton>
+          </>
+        }
+      >
+        <dl className="datos">
+          <dt>Monto retirado</dt>
+          <dd className="num">{formatoMonto(hecho.monto, hecho.moneda)}</dd>
+          <dt>Destino</dt>
+          <dd>{hecho.descripcion}</dd>
+          <dt>Boleta de depósito</dt>
+          <dd>{hecho.referencia ?? <span className="tenue">Se carga después</span>}</dd>
+          <dt>Queda en caja</dt>
+          <dd className="num">{formatoMonto(enCaja - hecho.monto, hecho.moneda)}</dd>
+        </dl>
+      </Dialogo>
+    );
+  }
+
+  return (
+    <Dialogo
+      titulo="Retiro para el banco"
+      descripcion="Efectivo que sale de la caja para depositarlo. No es un gasto: no resta de la ganancia."
+      alCerrar={alCerrar}
+      alEnviar={guardar}
+      pie={
+        <>
+          <Boton onClick={alCerrar}>Cancelar</Boton>
+          <Boton type="submit" variante="primario" icono="banco" ocupado={guardando} disabled={!monto || excede || !banco.trim()}>
+            Registrar retiro
+          </Boton>
+        </>
+      }
+    >
+      <div className="columna" style={{ gap: 14 }}>
+        <div className="fila" style={{ alignItems: 'flex-start', gap: 10 }}>
+          {conEfectivo.length > 1 && (
+            <Campo rotulo="Moneda">
+              {(id) => (
+                <Selector id={id} value={moneda} onChange={(e) => { setMoneda(e.target.value); setMonto(null); }} style={{ width: 150 }}>
+                  {conEfectivo.map((e) => (
+                    <option key={e.moneda} value={e.moneda}>
+                      {nombreMoneda(monedas, e.moneda)}
+                    </option>
+                  ))}
+                </Selector>
+              )}
+            </Campo>
+          )}
+          <Campo
+            rotulo="Monto a retirar"
+            className="crece"
+            ayuda={`En la caja hay ${formatoMonto(enCaja, moneda)} en efectivo`}
+            error={excede ? `No se puede retirar más de lo que hay: ${formatoMonto(enCaja, moneda)}` : undefined}
+          >
+            {(id) => <EntradaMonto id={id} autoFocus valor={monto} alCambiar={setMonto} prefijo={elegida?.simbolo ?? 'Gs.'} decimales={elegida?.decimales ?? 0} placeholder="0" />}
+          </Campo>
+        </div>
+        <CampoTexto rotulo="Banco o cuenta de destino" valor={banco} alCambiar={setBanco} placeholder="Por ejemplo: Banco Continental, cuenta corriente" />
+        <div className="rejilla-2">
+          <CampoTexto rotulo="N.º de boleta de depósito" valor={boleta} alCambiar={setBoleta} ayuda="Si todavía no la tiene, se carga después" />
+          <CampoTexto rotulo="Quién lo lleva u observación" valor={observacion} alCambiar={setObservacion} placeholder="Opcional" />
+        </div>
         {error && <Aviso tono="error">{error}</Aviso>}
       </div>
     </Dialogo>

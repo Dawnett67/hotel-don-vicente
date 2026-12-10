@@ -61,6 +61,8 @@ const TRAZOS = {
   porcentaje: '<path d="M18.500 5.500 5.500 18.500"/><circle cx="7.500" cy="7.500" r="2.300"/><circle cx="16.500" cy="16.500" r="2.300"/>',
   factura: '<path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500v5h5M9 12.500h6.500M9 16h6.500"/>',
 
+  banco: '<path d="M3.500 9.500 12 4l8.500 5.500zM6 9.500V17M10 9.500V17M14 9.500V17M18 9.500V17M4.500 17h15M3 20.500h18"/>',
+
   // ── Acciones
   mas: '<path d="M12 5v14M5 12h14"/>',
   menos: '<path d="M5 12h14"/>',
