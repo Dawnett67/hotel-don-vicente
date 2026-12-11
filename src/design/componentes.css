@@ -408,6 +408,11 @@
 .tabla-compacta th {
   padding: 6px 10px;
 }
+/* Una tabla más ancha que su panel se desplaza dentro del panel: nunca lo desborda ni se encima con lo de al lado */
+.panel:has(> .tabla) {
+  position: relative;
+  overflow-x: auto;
+}
 
 /* ───────────────────────── Etiquetas de estado */
 .etiqueta {
@@ -623,6 +628,22 @@
 }
 .cajon .flotante-pie {
   border-radius: 0;
+}
+/* Total a la izquierda del pie, siempre visible aunque el contenido se desplace */
+.pie-total {
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+.pie-total span {
+  font-size: var(--t-12);
+  color: var(--tinta-2);
+}
+.pie-total strong {
+  font-size: var(--t-16);
+  font-weight: 700;
 }
 
 @keyframes aparecer {

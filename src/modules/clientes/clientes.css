@@ -107,6 +107,20 @@
   gap: 18px;
   align-items: start;
 }
+@media (max-width: 1366px) {
+  .cli-detalle {
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 14px;
+  }
+  /* siete pestañas: con menos aire entran todas sin desplazarse */
+  .cli-pestanas .pestanas {
+    gap: 0;
+  }
+  .cli-pestanas .pestanas button {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
 @media (max-width: 1180px) {
   .cli-detalle {
     grid-template-columns: minmax(0, 1fr);

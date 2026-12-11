@@ -220,7 +220,7 @@ export function Calendario() {
 
       <div className="panel cal-panel">
         <div className="cal-marco">
-          <div className="cal" style={{ ...estiloPista, minWidth: 200 + cantidad * 40 }}>
+          <div className="cal" style={{ ...estiloPista, minWidth: `calc(var(--cal-rotulo) + ${cantidad * 40}px)` }}>
             <div className="cal-fijo">
               <div className="cal-fila cal-fila-meses">
                 <div className="cal-rotulo" />

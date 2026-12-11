@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { api, consulta, mensajeDe } from '../../api';
 import { Icono } from '../../design/Icono';
 import { Aviso, Boton, Cargando, Entrada, Etiqueta, Segmentos, Vacio } from '../../design/ui';
-import { diasEntre, fechaCorta, hoy, noches, nombreCompleto, num, sumarDias } from '../../formato';
+import { diasEntre, fechaCorta, hoy, noches, nombreCompleto, num, personas, plural, sumarDias } from '../../formato';
 import { Pagina } from '../../layout/Shell';
 import { admiteCheckin, estadoDe, EtiquetaReserva, type Reserva } from './comun';
 import { useGestorReservas } from './gestor';
@@ -81,7 +81,7 @@ export function Reservas() {
 
   const totales = useMemo(
     () => ({
-      estimado: filas.reduce((s, r) => s + r.monto_estimado, 0),
+      total: filas.reduce((s, r) => s + r.monto_estimado, 0),
       sena: filas.reduce((s, r) => s + r.sena, 0),
       saldo: filas.reduce((s, r) => s + r.saldo, 0),
     }),
@@ -173,14 +173,12 @@ export function Reservas() {
           <table className="tabla">
             <thead>
               <tr>
-                <th>Entrada</th>
-                <th>Salida</th>
+                <th>Entrada y salida</th>
                 <th>Cliente</th>
                 <th>Habitación</th>
-                <th className="num">Pers.</th>
-                <th className="num">Estimado</th>
-                <th className="num">Seña</th>
-                <th className="num">Saldo</th>
+                <th className="num res-monto">Total</th>
+                <th className="num res-monto">Seña</th>
+                <th className="num res-monto">Saldo</th>
                 <th>Estado</th>
                 <th className="acciones">
                   <span className="solo-lectores">Acciones</span>
@@ -193,12 +191,15 @@ export function Reservas() {
                 const pendiente = r.estado === 'pendiente';
                 return (
                   <tr key={r.id} className="clic" onClick={() => ver(r.id)}>
-                    <td className="res-fecha">{fechaCorta(r.fecha_entrada)}</td>
-                    <td className="res-fecha">
-                      {fechaCorta(r.fecha_salida)}
+                    <td className="res-fechas">
+                      <div className="res-tramo">
+                        <span>{fechaCorta(r.fecha_entrada)}</span>
+                        <Icono nombre="flecha-der" tam={13} />
+                        <span>{fechaCorta(r.fecha_salida)}</span>
+                      </div>
                       <div className="res-sub">{noches(diasEntre(r.fecha_entrada, r.fecha_salida))}</div>
                     </td>
-                    <td>
+                    <td className="res-celda-cliente">
                       <div className="res-cliente">
                         <span className="res-nombre cortar">{nombreCompleto(r)}</span>
                         {!!r.no_deseado && (
@@ -210,21 +211,23 @@ export function Reservas() {
                       <div className="res-sub cortar">{[r.documento && `C.I. ${r.documento}`, r.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto'}</div>
                     </td>
                     <td>
-                      <div className="fila" style={{ gap: 9 }}>
-                        <span className={`res-chapa ${r.habitacion ? '' : 'sin'}`}>{r.habitacion ?? ''}</span>
+                      <div className="res-habitacion">
+                        <span className={`res-chapa ${r.habitacion ? '' : 'sin'}`} title={r.habitacion ? undefined : 'Habitación sin asignar'}>
+                          {r.habitacion ?? '—'}
+                        </span>
                         <div className="res-tipo-celda">
                           <div>{r.tipo}</div>
-                          {!r.habitacion && <div className="res-sub">Sin asignar</div>}
+                          <div className="res-sub">
+                            {personas(r.personas)}
+                            {r.ninos > 0 && ` + ${plural(r.ninos, 'niño', 'niños')}`}
+                            {!r.habitacion && ' · sin asignar'}
+                          </div>
                         </div>
                       </div>
                     </td>
-                    <td className="num">
-                      {r.personas}
-                      {r.ninos > 0 && <span className="tenue"> +{r.ninos}</span>}
-                    </td>
-                    <td className="num">{num(r.monto_estimado)}</td>
-                    <td className="num">{r.sena > 0 ? num(r.sena) : <span className="tenue">—</span>}</td>
-                    <td className="num res-saldo">{pendiente ? num(r.saldo) : <span className="tenue">—</span>}</td>
+                    <td className="num res-monto">{num(r.monto_estimado)}</td>
+                    <td className="num res-monto">{r.sena > 0 ? num(r.sena) : <span className="tenue">—</span>}</td>
+                    <td className="num res-monto res-saldo">{pendiente ? num(r.saldo) : <span className="tenue">—</span>}</td>
                     <td>
                       <EtiquetaReserva estado={estado} />
                     </td>
@@ -241,11 +244,11 @@ export function Reservas() {
                           </Boton>
                         )}
                         {pendiente && (
-                          <>
+                          <span className="res-rapidas">
                             <Boton tam="s" variante="fantasma" soloIcono icono="editar" title="Editar la reserva" onClick={() => gestor.editar(r.id)} />
                             <Boton tam="s" variante="fantasma" soloIcono icono="dinero" title="Agregar seña" onClick={() => gestor.sena(r)} />
                             <Boton tam="s" variante="fantasma" soloIcono icono="x-circulo" title="Cancelar la reserva" onClick={() => gestor.cancelar(r)} />
-                          </>
+                          </span>
                         )}
                       </div>
                     </td>
@@ -256,10 +259,10 @@ export function Reservas() {
             {conTotales && (
               <tfoot>
                 <tr>
-                  <td colSpan={5}>{filas.length} reservas</td>
-                  <td className="num">{num(totales.estimado)}</td>
-                  <td className="num">{num(totales.sena)}</td>
-                  <td className="num">{num(totales.saldo)}</td>
+                  <td colSpan={3}>{filas.length} reservas</td>
+                  <td className="num res-monto">{num(totales.total)}</td>
+                  <td className="num res-monto">{num(totales.sena)}</td>
+                  <td className="num res-monto">{num(totales.saldo)}</td>
                   <td colSpan={2} />
                 </tr>
               </tfoot>
@@ -273,7 +276,7 @@ export function Reservas() {
           {(lista.data?.length ?? 0) >= 400 && ' · se muestran las primeras 400; acote el período para ver el resto'}
         </p>
       )}
-      <p className="tenue res-pie">Montos en guaraníes. El estimado se calcula con la tarifa vigente al reservar.</p>
+      <p className="tenue res-pie">Montos en guaraníes. El total se calcula con la tarifa vigente al reservar.</p>
 
       {gestor.elementos}
     </Pagina>

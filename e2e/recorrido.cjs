@@ -201,7 +201,7 @@ async function esperarServidor() {
       await p.getByRole('heading', { name: 'Retiro registrado' }).waitFor();
       await p.locator('.dialogo').getByRole('button', { name: 'Listo' }).click();
       await p.locator('.cifra', { hasText: 'Efectivo esperado en caja' }).getByText('220.000').waitFor();
-      await p.locator('.cifra', { hasText: 'Retirado al banco' }).getByText('100.000').waitFor();
+      await p.locator('.cifra', { hasText: 'Al banco' }).getByText('100.000').waitFor();
       // el retiro no es un egreso: los egresos del turno siguen en cero
       assert.equal(await p.locator('.cifra', { hasText: 'Egresos' }).locator('.valor').innerText(), '0');
 
@@ -339,6 +339,38 @@ async function esperarServidor() {
       assert.equal(cambio.valor_anterior.recargo_hora_extra, 10000);
       assert.equal(cambio.usuario, 'Administrador');
       await p.getByText('Configuración').first().waitFor();
+    });
+
+    await paso('reserva una habitación: la lista muestra Total, Seña y Saldo y entra en una pantalla chica', async () => {
+      await p.getByRole('link', { name: 'Reservas', exact: true }).click();
+      await p.getByRole('button', { name: 'Nueva reserva' }).first().click();
+      const cajon = p.locator('.cajon');
+      await cajon.locator('.buscador-cliente input').first().fill('Ana Benítez');
+      await p.locator('.buscador-lista [role="option"]', { hasText: 'Ana Benítez' }).first().click();
+      await cajon.locator('.ficha-cliente').getByText('Ana Benítez').waitFor();
+      await cajon.getByRole('radio', { name: /Matrimonial/ }).click();
+      await cajon.getByRole('button', { name: 'Confirmar reserva' }).click();
+
+      const fila = p.locator('.res-panel tbody tr', { hasText: 'Ana Benítez' });
+      await fila.waitFor();
+      const encabezados = (await p.locator('.res-panel thead th').allInnerTexts()).map((t) => t.trim());
+      assert.deepEqual(encabezados.slice(0, 7), ['Entrada y salida', 'Cliente', 'Habitación', 'Total', 'Seña', 'Saldo', 'Estado']);
+      const [total, sena, saldo] = (await fila.locator('td.res-monto').allInnerTexts()).map((t) => t.trim());
+      assert.match(total, /^\d{1,3}(\.\d{3})+$/, 'el total de la reserva se muestra en guaraníes');
+      assert.equal(sena, '—');
+      assert.equal(saldo, total, 'sin seña, el saldo es el total');
+
+      // En las pantallas habituales de recepción la tabla entra completa: nada se corta ni se desplaza
+      for (const [ancho, alto] of [[1366, 768], [1280, 720]]) {
+        await p.setViewportSize({ width: ancho, height: alto });
+        await p.waitForTimeout(200);
+        const sobra = await p.evaluate(() => {
+          const panel = document.querySelector('.res-panel');
+          return { tabla: panel.scrollWidth - panel.clientWidth, pagina: document.documentElement.scrollWidth - window.innerWidth };
+        });
+        assert.ok(sobra.tabla <= 1 && sobra.pagina <= 1, `a ${ancho} px la tabla de reservas no debe desbordar (sobran ${sobra.tabla} y ${sobra.pagina} px)`);
+      }
+      await p.setViewportSize({ width: 1440, height: 900 });
     });
 
     await paso('recepción no accede a las rutas de administración', async () => {

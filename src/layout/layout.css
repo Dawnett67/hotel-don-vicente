@@ -181,6 +181,16 @@
   flex-wrap: wrap;
 }
 
+/* Pantallas de 1366 px de ancho o menos, lo habitual en una PC de recepción: menos margen y más lugar para el contenido */
+@media (max-width: 1366px) {
+  :root {
+    --lateral: 216px;
+  }
+  .pagina {
+    padding: 20px 22px 36px;
+  }
+}
+
 /* ───────────────────────── Acceso */
 .acceso {
   min-height: 100%;

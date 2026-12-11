@@ -104,8 +104,8 @@ function Celda({ h, alAbrir }: { h: HabitacionTablero; alAbrir: () => void }) {
           <Icono nombre={ICONO_ESTADO[estado]} tam={14} grosor={1.9} />
           {NOMBRE_ESTADO[estado]}
         </span>
-        {estado === 'ocupada' && h.estadia && h.estadia.saldo > 0 && <span className="num suave">Saldo {num(h.estadia.saldo)}</span>}
-        {estado === 'libre' && <span className="tenue">hasta {h.capacidad_max}</span>}
+        {estado === 'ocupada' && h.estadia && h.estadia.saldo > 0 && <span className="hab-dato num suave">Saldo {num(h.estadia.saldo)}</span>}
+        {estado === 'libre' && <span className="hab-dato tenue">hasta {h.capacidad_max}</span>}
       </div>
     </button>
   );
@@ -261,28 +261,26 @@ export function Tablero() {
             ) : (
               <ul className="lista-hoy">
                 {data.llegadas.map((l) => (
-                  <li key={l.id}>
+                  <li key={l.id} className="con-accion">
                     <span className="chapa-hab">{l.habitacion ?? '—'}</span>
-                    <div className="crece">
-                      <div className="principal-linea cortar">{l.cliente}</div>
-                      <div className="secundaria">
-                        {l.tipo} · {personas(l.personas)}
-                        {l.sena > 0 && ` · seña ${num(l.sena)}`}
-                      </div>
-                      {(l.atrasada || !!l.no_deseado) && (
-                        <div className="fila" style={{ marginTop: 4, gap: 5 }}>
-                          {l.atrasada && <Etiqueta tono="ambar">Debía llegar {fechaCorta(l.fecha_entrada)}</Etiqueta>}
-                          {!!l.no_deseado && (
-                            <Etiqueta tono="rojo" icono="bloqueo">
-                              No deseado
-                            </Etiqueta>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    <div className="principal-linea cortar">{l.cliente}</div>
                     <Boton tam="s" variante="suave" icono="entrar" onClick={() => setCheckin({ reservaId: l.id, habitacionId: l.habitacion_id ?? undefined })}>
                       Check-in
                     </Boton>
+                    <div className="secundaria cortar">
+                      {l.tipo} · {personas(l.personas)}
+                      {l.sena > 0 && ` · seña ${num(l.sena)}`}
+                    </div>
+                    {(l.atrasada || !!l.no_deseado) && (
+                      <div className="fila lista-hoy-marcas">
+                        {l.atrasada && <Etiqueta tono="ambar">Debía llegar {fechaCorta(l.fecha_entrada)}</Etiqueta>}
+                        {!!l.no_deseado && (
+                          <Etiqueta tono="rojo" icono="bloqueo">
+                            No deseado
+                          </Etiqueta>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -295,15 +293,13 @@ export function Tablero() {
             ) : (
               <ul className="lista-hoy">
                 {data.salidas.map((s) => (
-                  <li key={s.estadia_id}>
+                  <li key={s.estadia_id} className="con-accion">
                     <span className="chapa-hab">{s.habitacion}</span>
-                    <div className="crece">
-                      <div className="principal-linea cortar">{s.titular}</div>
-                      <div className="secundaria num">{s.saldo > 0 ? `Saldo ${gs(s.saldo)}` : 'Cuenta al día'}</div>
-                    </div>
+                    <div className="principal-linea cortar">{s.titular}</div>
                     <Boton tam="s" icono="salir" onClick={() => navegar(`/estadias/${s.estadia_id}?salida=1`)}>
                       Check-out
                     </Boton>
+                    <div className="secundaria num cortar">{s.saldo > 0 ? `Saldo ${gs(s.saldo)}` : 'Cuenta al día'}</div>
                   </li>
                 ))}
               </ul>

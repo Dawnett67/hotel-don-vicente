@@ -295,7 +295,7 @@ function TurnoAbierto({ detalle }: { detalle: DetalleCaja }) {
   return (
     <>
       <section className="panel caja-resumen">
-        <div className="cifras">
+        <div className="cifras caja-cifras">
           <div className="cifra">
             <div className="rotulo">Efectivo esperado en caja</div>
             <div className="valor">{num(base?.esperado ?? 0)}</div>
@@ -319,10 +319,10 @@ function TurnoAbierto({ detalle }: { detalle: DetalleCaja }) {
           <div className="cifra">
             <div className="rotulo">
               <Icono nombre="banco" tam={15} />
-              Retirado al banco
+              Al banco
             </div>
             <div className="valor">{num(arqueo.retiros_gs)}</div>
-            <div className="nota">no resta de la ganancia</div>
+            <div className="nota">retirado · no resta de la ganancia</div>
           </div>
         </div>
       </section>

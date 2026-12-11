@@ -91,11 +91,14 @@
   color: var(--tinta-2);
   line-height: 1.35;
 }
+/* Estado a la izquierda y saldo a la derecha. Si no entran juntos, el saldo baja entero a su propia línea:
+   nunca se parte por la mitad */
 .hab-abajo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 2px 6px;
   margin-top: 8px;
   font-size: var(--t-12);
 }
@@ -104,6 +107,11 @@
   align-items: center;
   gap: 5px;
   font-weight: 620;
+  white-space: nowrap;
+}
+.hab-dato {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .hab.libre .hab-estado {
@@ -178,6 +186,26 @@
   font-size: var(--t-12);
   color: var(--tinta-2);
   line-height: 1.35;
+}
+/* Llegadas y salidas: nombre y botón arriba; el detalle va debajo a todo el ancho, así entra en una línea */
+.lista-hoy li.con-accion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+}
+.lista-hoy li.con-accion > .chapa-hab {
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+.lista-hoy li.con-accion > .secundaria,
+.lista-hoy li.con-accion > .lista-hoy-marcas {
+  grid-column: 2 / -1;
+}
+.lista-hoy-marcas {
+  gap: 5px;
+  margin-top: 3px;
+  flex-wrap: wrap;
 }
 .chapa-hab {
   min-width: 38px;

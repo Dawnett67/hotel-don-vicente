@@ -166,6 +166,13 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
       alEnviar={() => enviar()}
       pie={
         <>
+          {/* El monto queda siempre a la vista, junto al botón: el detalle de arriba puede quedar fuera de la pantalla */}
+          {elegida && titular && salida > hoy() && estimacion.data && !estimacion.isError && (
+            <div className="pie-total">
+              <span>Estimado a cobrar</span>
+              <strong className="num">{gs(estimacion.data.total - (reserva.data?.sena ?? 0))}</strong>
+            </div>
+          )}
           <Boton onClick={alCerrar}>Cancelar</Boton>
           <Boton type="submit" variante="primario" icono="entrar" ocupado={guardando} disabled={!titular || !habitacion || excedido || salida <= hoy() || !eleccionValida(descuento)}>
             Confirmar check-in
@@ -349,10 +356,6 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
                         <dd className="num">− {gs(reserva.data.sena)}</dd>
                       </>
                     )}
-                    <dt style={{ fontWeight: 650, color: 'var(--tinta)' }}>Estimado a cobrar</dt>
-                    <dd className="num" style={{ fontSize: 'var(--t-16)', fontWeight: 700 }}>
-                      {gs(estimacion.data.total - (reserva.data?.sena ?? 0))}
-                    </dd>
                   </dl>
                 ) : (
                   <span className="tenue fila">

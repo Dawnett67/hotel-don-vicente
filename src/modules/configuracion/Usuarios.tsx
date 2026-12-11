@@ -47,7 +47,7 @@ export function Usuarios() {
         </Boton>
       }
     >
-      <div className="panel">
+      <div className="panel cfg-usuarios">
         {consulta.isLoading ? (
           <Cargando />
         ) : consulta.isError ? (
@@ -61,7 +61,7 @@ export function Usuarios() {
                 <th>Nombre</th>
                 <th>Usuario</th>
                 <th>Rol</th>
-                <th>Alta</th>
+                <th className="cfg-alta">Alta</th>
                 <th style={{ width: 150 }}>Estado</th>
                 <th className="acciones" style={{ width: 1 }}>
                   <span className="solo-lectores">Acciones</span>
@@ -80,7 +80,7 @@ export function Usuarios() {
                   </td>
                   <td>{u.usuario}</td>
                   <td>{u.rol === 'admin' ? <Etiqueta tono="bordo">Administrador</Etiqueta> : <Etiqueta>Recepcionista</Etiqueta>}</td>
-                  <td>
+                  <td className="cfg-alta">
                     <span className="num suave">{fecha(u.creado_en)}</span>
                   </td>
                   <td>

@@ -1,23 +1,63 @@
 /* ───────────────────────── Lista de reservas (prefijo res-) */
+/* Los filtros se quedan en la fila de las pestañas mientras entren; el buscador cede ancho antes de bajar */
 .res-filtros {
-  flex-wrap: wrap;
+  flex: 1 1 600px;
   justify-content: flex-end;
+  min-width: 0;
 }
 .res-periodo {
   gap: 6px;
+  flex: none;
 }
 .res-periodo .entrada {
-  width: 150px;
+  width: 146px;
 }
 .res-busqueda {
-  width: 290px;
+  flex: 0 1 290px;
+  min-width: 190px;
 }
 .res-panel {
+  position: relative;
   overflow-x: auto;
 }
-.res-fecha {
+.res-panel .tabla th,
+.res-panel .tabla td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.res-panel .tabla th:first-child,
+.res-panel .tabla td:first-child {
+  padding-left: 16px;
+}
+.res-panel .tabla th:last-child,
+.res-panel .tabla td:last-child {
+  padding-right: 12px;
+}
+
+/* Entrada y salida en una sola celda: deja lugar a los montos */
+.res-fechas {
   white-space: nowrap;
+}
+.res-tramo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 560;
+}
+.res-tramo svg {
+  flex: none;
+  color: var(--tinta-3);
+}
+/* ancho de la fecha más larga ("mié 30 dic"), para que las flechas queden en columna */
+.res-tramo span:first-child {
+  min-width: 64px;
+}
+
+/* El cliente es la única columna elástica: toma lo que sobra y recorta con puntos suspensivos */
+.res-celda-cliente {
+  width: 100%;
+  min-width: 138px;
+  max-width: 0;
 }
 .res-cliente {
   display: flex;
@@ -27,16 +67,22 @@
 }
 .res-nombre {
   font-weight: 620;
-  max-width: 210px;
+  min-width: 0;
 }
 .res-sub {
   font-size: var(--t-12);
   font-weight: 400;
   color: var(--tinta-2);
-  max-width: 220px;
 }
 .res-nota {
   font-size: var(--t-12);
+}
+
+.res-habitacion {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
 }
 .res-chapa {
   min-width: 40px;
@@ -55,31 +101,31 @@
 }
 .res-chapa.sin {
   background: transparent;
+  border: 1px dashed var(--linea-fuerte);
+  color: var(--tinta-3);
+  font-family: var(--fuente);
+  font-weight: 500;
 }
-.res-tipo-celda {
+
+/* Total, seña y saldo: mismo ancho y sin partirse, para leerlos en columna */
+.res-monto {
+  min-width: 78px;
   white-space: nowrap;
-}
-.res-panel .tabla th,
-.res-panel .tabla td {
-  padding-left: 10px;
-  padding-right: 10px;
-}
-.res-panel .tabla th:first-child,
-.res-panel .tabla td:first-child {
-  padding-left: 14px;
 }
 .res-saldo {
   font-weight: 650;
 }
+
 .res-acciones {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
+  gap: 6px;
 }
-.res-acciones .btn-suave,
-.res-acciones .btn:not(.btn-fantasma) {
-  margin-right: 4px;
+.res-rapidas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .res-pie {
   margin-top: 10px;
@@ -87,6 +133,22 @@
 }
 .res-pie + .res-pie {
   margin-top: 2px;
+}
+
+/* En pantallas angostas quedan el estado y el botón principal; editar, señar y cancelar siguen en el detalle,
+   que se abre al tocar la fila */
+@media (max-width: 1320px) {
+  .res-rapidas {
+    display: none;
+  }
+  .res-panel .tabla th,
+  .res-panel .tabla td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .res-monto {
+    min-width: 74px;
+  }
 }
 
 /* Selección de tipo y habitación en el panel de reserva */
@@ -593,6 +655,12 @@
 .cal-leyenda-ayuda {
   margin-left: auto;
   color: var(--tinta-3);
+}
+
+@media (max-width: 1366px) {
+  .cal {
+    --cal-rotulo: 172px;
+  }
 }
 
 @media print {

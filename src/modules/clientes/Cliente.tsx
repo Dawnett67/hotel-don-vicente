@@ -263,7 +263,13 @@ export function Cliente() {
               <dt>Teléfono</dt>
               <dd>{c.telefono ?? '—'}</dd>
               <dt>Nacimiento</dt>
-              <dd>{c.fecha_nacimiento ? `${fecha(c.fecha_nacimiento)}${edadActual != null ? ` · ${anios(edadActual)}` : ''}` : '—'}</dd>
+              <dd>{c.fecha_nacimiento ? fecha(c.fecha_nacimiento) : '—'}</dd>
+              {c.fecha_nacimiento && edadActual != null && (
+                <>
+                  <dt>Edad</dt>
+                  <dd>{anios(edadActual)}</dd>
+                </>
+              )}
               <dt>Correo</dt>
               <dd className="cortar">{c.email ?? '—'}</dd>
               <dt>Tipo de cliente</dt>

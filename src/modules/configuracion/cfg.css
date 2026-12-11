@@ -343,3 +343,28 @@
   font-size: var(--t-12);
   color: var(--tinta-2);
 }
+
+/* Pantallas chicas: la matriz de tarifas y la tabla de usuarios entran sin desplazarse */
+@media (max-width: 1366px) {
+  .cfg-tarifas .entrada {
+    width: 80px;
+    padding: 0 6px;
+  }
+  .cfg-tarifas th,
+  .cfg-tarifas td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .cfg-usuarios .tabla th,
+  .cfg-usuarios .tabla td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .cfg-usuarios .tabla th:first-child,
+  .cfg-usuarios .tabla td:first-child {
+    padding-left: 12px;
+  }
+  .cfg-usuarios .cfg-alta {
+    display: none;
+  }
+}

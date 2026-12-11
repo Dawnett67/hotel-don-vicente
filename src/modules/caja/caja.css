@@ -5,6 +5,28 @@
 .caja-resumen {
   margin-bottom: 14px;
 }
+/* Siete cifras en una fila: la primera es más ancha y ningún rótulo se parte, así los montos quedan a la misma altura */
+.caja-cifras {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1.6fr) repeat(6, minmax(0, 1fr));
+}
+.caja-cifras .rotulo {
+  white-space: nowrap;
+}
+.caja-cifras .rotulo svg {
+  flex: none;
+}
+@media (max-width: 1366px) {
+  .caja-cifras .cifra {
+    padding: 13px 12px;
+  }
+  .caja-cifras .cifra:first-child {
+    padding-left: 16px;
+  }
+  .caja-cifras .valor {
+    font-size: 24px;
+  }
+}
 .caja-monedas {
   margin-bottom: 14px;
 }
@@ -144,6 +166,21 @@ a.caja-origen:hover {
 .caja-tabla-ancha .tabla th:last-child,
 .caja-tabla-ancha .tabla td:last-child {
   padding-right: 12px;
+}
+@media (max-width: 1320px) {
+  .caja-tabla-ancha .tabla th,
+  .caja-tabla-ancha .tabla td {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  .caja-tabla-ancha .tabla th:first-child,
+  .caja-tabla-ancha .tabla td:first-child {
+    padding-left: 10px;
+  }
+  .caja-tabla-ancha .tabla th:last-child,
+  .caja-tabla-ancha .tabla td:last-child {
+    padding-right: 10px;
+  }
 }
 .caja-nota-pie {
   margin-top: 10px;

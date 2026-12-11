@@ -31,7 +31,26 @@ Pendiente de verificar fuera de este entorno:
 | Factura con el IVA calculado para copiar al formato físico | *Datos para la factura*: valores por columna (exentas, 5 %, 10 %), subtotales, total en números y en letras, liquidación del IVA. Se ve en pantalla y se imprime como guía |
 | Editar números de habitaciones y tipos | Desde el tablero (administrador) o desde Configuración. Una reserva hecha para esa habitación la sigue si cambia de tipo |
 
-Verificación de esta tanda: 265 pruebas automáticas, verificación de tipos sin errores y recorrido de 23 pasos en navegador sobre la aplicación compilada. El instalador de Windows todavía es el anterior: hay que generar uno nuevo para llevar estos cambios a la PC del hotel.
+Verificación de esa tanda: 265 pruebas automáticas, verificación de tipos sin errores y recorrido de 23 pasos en navegador sobre la aplicación compilada.
+
+## Ajustes de presentación (11 de diciembre de 2026, versión 0.2.1)
+
+| Pedido | Cómo quedó |
+|---|---|
+| En la lista de reservas, que diga *Total* en vez de *Estimado* | La columna se llama *Total*; el pie aclara que se calcula con la tarifa vigente al reservar |
+| Mejorar lo que se encima | Se midieron todas las pantallas a 1440, 1366 y 1280 px de ancho y se corrigió lo que se cortaba o se partía (detalle abajo) |
+
+Lo que se corrigió en pantallas chicas (1366×768 y 1280×720):
+
+- **Reservas**: entrada y salida en una sola columna, las personas bajo el tipo de habitación y el cliente como única columna elástica. La tabla entra completa; a menos de 1320 px los íconos de editar, señar y cancelar se quitan de la fila y siguen en el detalle, que se abre al tocarla. Los filtros quedan en una sola línea.
+- **Tablero**: en las fichas de habitación el saldo ya no se parte en dos renglones; en *Llegadas* y *Salidas* el nombre y el botón van arriba y el detalle debajo, en una línea.
+- **Check-in**: el *Estimado a cobrar* queda fijo en el pie del panel, junto a *Confirmar check-in*; antes quedaba tapado por el pie cuando el contenido no entraba.
+- **Caja**: las siete cifras del turno tienen rótulos de una línea (*Al banco* en vez de *Retirado al banco*), así los montos quedan a la misma altura. La tabla de cierres entra a 1280 px.
+- **Configuración › Usuarios**: la tabla se salía de su panel a 1280 px; ahora entra (la fecha de alta se oculta en pantallas chicas).
+- **Clientes**: las siete pestañas del historial entran sin desplazarse; la edad pasa a su propio renglón de la ficha.
+- **General**: a 1366 px o menos la barra lateral y los márgenes son algo más angostos, y ninguna tabla puede salirse de su panel: si no entra, se desplaza dentro de él.
+
+Verificación: 265 pruebas automáticas, verificación de tipos sin errores y recorrido de 24 pasos en navegador sobre la aplicación compilada. El paso nuevo crea una reserva y comprueba que la tabla no desborda a 1366 ni a 1280 px.
 
 ## Forma de trabajo
 
