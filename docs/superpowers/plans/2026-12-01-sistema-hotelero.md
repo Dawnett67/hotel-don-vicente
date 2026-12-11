@@ -52,6 +52,8 @@ Lo que se corrigió en pantallas chicas (1366×768 y 1280×720):
 
 Verificación: 265 pruebas automáticas, verificación de tipos sin errores y recorrido de 24 pasos en navegador sobre la aplicación compilada. El paso nuevo crea una reserva y comprueba que la tabla no desborda a 1366 ni a 1280 px.
 
+El instalador de Windows de la versión 0.2.1 se generó en GitHub Actions el 11 de diciembre de 2026, con las pruebas y la verificación de tipos en verde en la máquina Windows. Falta instalarlo en la PC del hotel. Se ejecuta encima de la versión anterior: los datos están en la carpeta del usuario, fuera de la carpeta de instalación, así que deberían conservarse; esa actualización no se probó en una PC real, por lo que conviene hacer antes un respaldo desde Configuración.
+
 ## Forma de trabajo
 
 - **Pruebas primero** en las reglas de negocio: se escribe la prueba, se la ve fallar, se programa lo mínimo para que pase.
