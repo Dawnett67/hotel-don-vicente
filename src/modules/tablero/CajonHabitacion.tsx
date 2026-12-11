@@ -73,6 +73,14 @@ export function CajonHabitacion({ habitacion: h, alCerrar, alCheckin }: Props) {
               <dd>{fechaHoraCorta(h.estadia.entrada)}</dd>
               <dt>Salida prevista</dt>
               <dd>{fechaCorta(h.estadia.salida_prevista)}</dd>
+              <dt>Vehículo</dt>
+              <dd>
+                {h.estadia.vehiculo ?? (
+                  <Boton tam="s" icono="auto" onClick={() => navegar(`/estadias/${h.estadia!.id}?vehiculo=1`)}>
+                    Cargar vehículo
+                  </Boton>
+                )}
+              </dd>
               <dt>Saldo de la cuenta</dt>
               <dd className="num">{gs(h.estadia.saldo)}</dd>
             </dl>

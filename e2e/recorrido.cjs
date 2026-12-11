@@ -96,6 +96,8 @@ async function esperarServidor() {
       await ficha.getByRole('button', { name: 'Guardar' }).click();
       await p.locator('.cajon .ficha-cliente').getByText('Ana Benítez').waitFor();
       await p.getByText('Estimado a cobrar').waitFor();
+      // el vehículo ya no se pide en el check-in: se carga después, desde la estadía
+      assert.equal(await p.locator('.cajon').getByText(/veh[ií]culo|chapa/i).count(), 0);
       await p.getByRole('button', { name: 'Confirmar check-in' }).click();
       await p.waitForURL(/\/estadias\/\d+$/);
       await p.getByRole('heading', { name: /Habitación 106/ }).waitFor();
@@ -109,6 +111,28 @@ async function esperarServidor() {
       await cerveza.getByRole('button', { name: 'Agregar uno' }).click();
       await cerveza.getByRole('button', { name: 'Agregar uno' }).click();
       await p.getByRole('button', { name: 'Cargar a la cuenta' }).click();
+      await p.locator('.est-totales .saldo dd').getByText('170.000').waitFor();
+    });
+
+    await paso('carga el vehículo después del check-in, desde la estadía, y se ve en el tablero', async () => {
+      const panel = p.locator('.est-columna .panel', { hasText: 'Vehículo' });
+      await panel.getByText('Todavía no se cargó el vehículo.').waitFor();
+      await panel.getByRole('button', { name: 'Cargar', exact: true }).click();
+      const vehiculo = p.locator('.dialogo');
+      await vehiculo.getByLabel('Número de chapa').fill('hbx 482');
+      await vehiculo.getByLabel('Modelo').fill('Toyota Hilux');
+      await vehiculo.getByLabel('Color').fill('Gris');
+      await vehiculo.getByRole('button', { name: 'Guardar vehículo' }).click();
+      await panel.getByText('HBX 482').waitFor();
+      await panel.getByText('Toyota Hilux · Gris').waitFor();
+      await panel.getByRole('button', { name: 'Cambiar', exact: true }).waitFor();
+
+      // en el tablero, la habitación muestra el vehículo cargado
+      await p.goto(BASE);
+      await celda('106').click();
+      await p.locator('.cajon').getByText('HBX 482 · Toyota Hilux · Gris').waitFor();
+      await p.locator('.cajon').getByRole('button', { name: 'Abrir estadía y cuenta' }).click();
+      await p.waitForURL(/\/estadias\/\d+$/);
       await p.locator('.est-totales .saldo dd').getByText('170.000').waitFor();
     });
 

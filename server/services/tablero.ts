@@ -61,13 +61,16 @@ export function tablero(ctx: Ctx) {
     personas: number;
     total: number;
     pagado: number;
+    chapa: string | null;
+    modelo: string | null;
+    color: string | null;
   }>(
-    `SELECT e.id, e.habitacion_id, e.entrada, e.salida_prevista, c.nombre, c.apellido,
+    `SELECT e.id, e.habitacion_id, e.entrada, e.salida_prevista, c.nombre, c.apellido, v.chapa, v.modelo, v.color,
        (SELECT COUNT(*) FROM estadia_huespedes eh WHERE eh.estadia_id = e.id AND eh.anulado = 0 AND eh.hasta IS NULL) AS personas,
        COALESCE((SELECT SUM(monto_final) FROM cargos g WHERE g.estadia_id = e.id AND g.anulado = 0), 0) AS total,
        COALESCE((SELECT SUM(CASE WHEN m.tipo = 'ingreso' THEN m.monto_gs ELSE -m.monto_gs END) FROM movimientos m
                  WHERE m.anulado = 0 AND (m.estadia_id = e.id OR (m.estadia_id IS NULL AND m.reserva_id IS NOT NULL AND m.reserva_id = e.reserva_id))), 0) AS pagado
-     FROM estadias e JOIN clientes c ON c.id = e.titular_id WHERE e.estado = 'activa'`,
+     FROM estadias e JOIN clientes c ON c.id = e.titular_id LEFT JOIN vehiculos v ON v.id = e.vehiculo_id WHERE e.estado = 'activa'`,
   );
   const porHabitacion = new Map(estadias.map((e) => [e.habitacion_id, e]));
 
@@ -117,6 +120,7 @@ export function tablero(ctx: Ctx) {
         salida_prevista: estadia.salida_prevista,
         sale_hoy: estadia.salida_prevista <= hoy,
         saldo: estadia.total - estadia.pagado,
+        vehiculo: estadia.chapa ? [estadia.chapa, estadia.modelo, estadia.color].filter(Boolean).join(' · ') : null,
       },
       reserva: reserva && {
         id: reserva.id,

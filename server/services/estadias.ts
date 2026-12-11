@@ -8,7 +8,7 @@ import { contarPersonas, validarCapacidad } from '../domain/personas';
 import type { Ctx } from '../nucleo/contexto';
 import { conflicto, invalido, noEncontrado } from '../nucleo/errores';
 import { registrarMovimiento, type Movimiento } from './caja';
-import { alertarNoDeseado } from './clientes';
+import { alertarNoDeseado, guardarVehiculo } from './clientes';
 import { crearComprobante } from './comprobantes';
 import { cargarTarifario } from './tarifas';
 
@@ -614,6 +614,89 @@ export function cambiarDescuento(ctx: Ctx, estadiaId: number, entrada: Descuento
       antes: { descuento: textoDescuento(descuentoDe(e)), motivo: e.descuento_motivo },
       despues: { descuento: textoDescuento(descuentoDe(nuevo)), motivo: nuevo.descuento_motivo },
       motivo: nuevo.descuento_motivo,
+    });
+  });
+}
+
+// ───────────── RF-15: vehículo de la estadía. Se carga después del check-in, desde la cuenta.
+
+interface VehiculoHuesped {
+  id: number;
+  chapa: string;
+  modelo: string | null;
+  color: string | null;
+  cliente_id: number;
+  propietario: string;
+  es_titular: number;
+}
+
+const textoVehiculo = (v: { chapa: string; modelo: string | null; color: string | null } | undefined): string | null =>
+  v ? [v.chapa, v.modelo, v.color].filter(Boolean).join(' · ') : null;
+
+/** Vehículos ya registrados de los huéspedes que siguen alojados: primero los del titular. */
+export function vehiculosDeEstadia(ctx: Ctx, estadiaId: number): VehiculoHuesped[] {
+  obtenerEstadia(ctx, estadiaId);
+  return ctx.db.all<VehiculoHuesped>(
+    `SELECT v.id, v.chapa, v.modelo, v.color, v.cliente_id, TRIM(c.nombre || ' ' || c.apellido) AS propietario, MAX(eh.es_titular) AS es_titular
+     FROM vehiculos v
+     JOIN estadia_huespedes eh ON eh.cliente_id = v.cliente_id AND eh.estadia_id = ? AND eh.anulado = 0 AND eh.hasta IS NULL
+     JOIN clientes c ON c.id = v.cliente_id
+     WHERE v.anulado = 0
+     GROUP BY v.id ORDER BY es_titular DESC, v.id DESC`,
+    estadiaId,
+  );
+}
+
+export interface VehiculoEntrada {
+  /** Uno ya registrado de los huéspedes, o `null` para dejar la estadía sin vehículo. */
+  vehiculo_id?: number | null;
+  /** Con chapa se registra un vehículo nuevo a nombre del titular (o se reutiliza si ya estaba). */
+  chapa?: string | null;
+  modelo?: string | null;
+  color?: string | null;
+}
+
+/**
+ * Carga, cambia o quita el vehículo de una estadía en curso. El check-in ya no lo pide: recepción
+ * lo anota después, cuando el huésped estacionó, sin frenar el ingreso.
+ */
+export function cambiarVehiculo(ctx: Ctx, estadiaId: number, entrada: VehiculoEntrada): void {
+  const e = exigirActiva(ctx, estadiaId);
+  const chapa = entrada.chapa?.trim().toUpperCase() ?? '';
+  if (!chapa && entrada.vehiculo_id === undefined) throw invalido('Ingrese el número de chapa o elija un vehículo');
+
+  ctx.db.tx(() => {
+    const disponibles = vehiculosDeEstadia(ctx, estadiaId);
+    let nuevoId: number | null = null;
+    if (chapa) {
+      const modelo = entrada.modelo?.trim() || null;
+      const color = entrada.color?.trim() || null;
+      const repetido = disponibles.find((v) => v.chapa === chapa);
+      if (!repetido) {
+        nuevoId = guardarVehiculo(ctx, e.titular_id, { chapa, modelo, color });
+      } else {
+        // Misma chapa que una ya registrada: se usa esa, completando el modelo o el color si ahora se indicaron
+        nuevoId = repetido.id;
+        const completo = { chapa, modelo: modelo ?? repetido.modelo, color: color ?? repetido.color };
+        if (completo.modelo !== repetido.modelo || completo.color !== repetido.color) guardarVehiculo(ctx, repetido.cliente_id, completo, repetido.id);
+      }
+    } else if (entrada.vehiculo_id) {
+      if (!disponibles.some((v) => v.id === entrada.vehiculo_id)) throw invalido('El vehículo no pertenece a ninguno de los huéspedes');
+      nuevoId = entrada.vehiculo_id;
+    }
+    if (nuevoId === e.vehiculo_id) return;
+
+    const texto = (id: number | null) =>
+      id ? textoVehiculo(ctx.db.get<{ chapa: string; modelo: string | null; color: string | null }>('SELECT chapa, modelo, color FROM vehiculos WHERE id = ?', id)) : null;
+    const antes = texto(e.vehiculo_id);
+    ctx.db.run('UPDATE estadias SET vehiculo_id = ? WHERE id = ?', nuevoId, estadiaId);
+    ctx.auditar({
+      accion: 'editar',
+      entidad: 'estadia',
+      entidad_id: estadiaId,
+      descripcion: 'Vehículo de la estadía',
+      antes: { vehiculo: antes },
+      despues: { vehiculo: texto(nuevoId) },
     });
   });
 }

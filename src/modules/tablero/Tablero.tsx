@@ -31,7 +31,7 @@ export interface HabitacionTablero {
   estado: 'libre' | 'limpieza' | 'fuera_servicio';
   estado_nota: string | null;
   estado_visible: EstadoHabitacion;
-  estadia: { id: number; titular: string; personas: number; entrada: string; salida_prevista: string; sale_hoy: boolean; saldo: number } | null;
+  estadia: { id: number; titular: string; personas: number; entrada: string; salida_prevista: string; sale_hoy: boolean; saldo: number; vehiculo: string | null } | null;
   reserva: { id: number; cliente: string; personas: number; fecha_entrada: string; fecha_salida: string } | null;
   proxima_reserva: { id: number; fecha_entrada: string } | null;
 }

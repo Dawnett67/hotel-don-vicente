@@ -194,6 +194,12 @@ export function rutasOperacion() {
     estadias.cambiarDescuento(ctxDe(c), idDe(c), d.descuento);
     return c.json({ ok: true });
   });
+  r.get('/estadias/:id/vehiculos', (c) => c.json(estadias.vehiculosDeEstadia(ctxDe(c), idDe(c))));
+  r.put('/estadias/:id/vehiculo', async (c) => {
+    const d = await leer(c, z.object({ vehiculo_id: z.number().int().nullish(), chapa: opcional, modelo: opcional, color: opcional }));
+    estadias.cambiarVehiculo(ctxDe(c), idDe(c), d);
+    return c.json({ ok: true });
+  });
   r.put('/estadias/:id/desayunos', async (c) => {
     const d = await leer(c, z.object({ dias: z.array(z.object({ fecha, cantidad: z.number().int().min(0) })) }));
     estadias.guardarDesayunos(ctxDe(c), idDe(c), d.dias);

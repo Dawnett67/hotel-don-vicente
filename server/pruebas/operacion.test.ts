@@ -733,3 +733,107 @@ describe('retiro de caja para depósito bancario', () => {
     expect(antes).toContain('150000');
   });
 });
+
+describe('vehículo de la estadía: se carga después del check-in (RF-15)', () => {
+  async function alojar(e: E, titular: number, habitacion = '103', extra: Record<string, unknown> = {}) {
+    return (await e.ok(e.recepcion('POST', '/estadias', { habitacion_id: e.habitacion(habitacion).id, titular_id: titular, salida_prevista: '2026-12-03', ...extra }))).id as number;
+  }
+  const vehiculoDe = async (e: E, id: number) => (await e.ok(e.recepcion('GET', `/estadias/${id}`))).vehiculo;
+
+  it('el check-in no pide vehículo y después se registra uno nuevo, que queda en la ficha del titular', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const id = await alojar(e, titular);
+    expect(await vehiculoDe(e, id)).toBeNull();
+
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/vehiculo`, { chapa: ' abcd 123 ', modelo: 'Toyota Hilux', color: 'Blanco' }));
+    expect(await vehiculoDe(e, id)).toMatchObject({ chapa: 'ABCD 123', modelo: 'Toyota Hilux', color: 'Blanco' });
+
+    const delCliente = await e.ok(e.recepcion('GET', `/clientes/${titular}/vehiculos`));
+    expect(delCliente.map((v: any) => v.chapa)).toEqual(['ABCD 123']);
+    // y sirve para encontrar al cliente por la chapa
+    expect((await e.ok(e.recepcion('GET', '/clientes?q=ABCD'))).map((c: any) => c.id)).toEqual([titular]);
+  });
+
+  it('ofrece los vehículos ya registrados del titular y de sus acompañantes', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const acompanante = await cliente(e, { nombre: 'Luis', apellido: 'Rojas', documento: '22' });
+    const ajeno = await cliente(e, { nombre: 'Otro', documento: '33' });
+    await e.ok(e.recepcion('POST', `/clientes/${titular}/vehiculos`, { chapa: 'AAA 111', modelo: 'Kia Picanto' }));
+    await e.ok(e.recepcion('POST', `/clientes/${acompanante}/vehiculos`, { chapa: 'BBB 222' }));
+    await e.ok(e.recepcion('POST', `/clientes/${ajeno}/vehiculos`, { chapa: 'CCC 333' }));
+    const id = await alojar(e, titular, '106', { acompanantes: [acompanante] });
+
+    const lista = await e.ok(e.recepcion('GET', `/estadias/${id}/vehiculos`));
+    expect(lista.map((v: any) => [v.chapa, v.propietario, v.es_titular])).toEqual([
+      ['AAA 111', 'Ana Benítez', 1],
+      ['BBB 222', 'Luis Rojas', 0],
+    ]);
+
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/vehiculo`, { vehiculo_id: lista[1].id }));
+    expect(await vehiculoDe(e, id)).toMatchObject({ chapa: 'BBB 222' });
+  });
+
+  it('rechaza un vehículo que no es de ninguno de los huéspedes', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const ajeno = await cliente(e, { nombre: 'Otro', documento: '33' });
+    const { id: vehiculo } = await e.ok(e.recepcion('POST', `/clientes/${ajeno}/vehiculos`, { chapa: 'CCC 333' }));
+    const id = await alojar(e, titular);
+
+    const r = await e.recepcion('PUT', `/estadias/${id}/vehiculo`, { vehiculo_id: vehiculo });
+    expect(r.status).toBe(400);
+    expect(r.body.error.mensaje).toBe('El vehículo no pertenece a ninguno de los huéspedes');
+    expect(await vehiculoDe(e, id)).toBeNull();
+  });
+
+  it('una chapa que el huésped ya tenía no se duplica: se usa la registrada y se completa lo que faltaba', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const { id: registrado } = await e.ok(e.recepcion('POST', `/clientes/${titular}/vehiculos`, { chapa: 'AAA 111' }));
+    const id = await alojar(e, titular);
+
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/vehiculo`, { chapa: 'aaa 111', color: 'Gris' }));
+    expect(await vehiculoDe(e, id)).toMatchObject({ id: registrado, chapa: 'AAA 111', modelo: null, color: 'Gris' });
+    expect(await e.ok(e.recepcion('GET', `/clientes/${titular}/vehiculos`))).toHaveLength(1);
+  });
+
+  it('se puede cambiar o quitar, y cada cambio queda en la auditoría', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    const titular = await cliente(e, {});
+    const id = await alojar(e, titular);
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/vehiculo`, { chapa: 'AAA 111', modelo: 'Kia Picanto', color: 'Rojo' }));
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/vehiculo`, { chapa: 'BBB 222' }));
+    await e.ok(e.recepcion('PUT', `/estadias/${id}/vehiculo`, { vehiculo_id: null }));
+    expect(await vehiculoDe(e, id)).toBeNull();
+    // quitarlo de la estadía no lo borra de la ficha del cliente
+    expect(await e.ok(e.recepcion('GET', `/clientes/${titular}/vehiculos`))).toHaveLength(2);
+
+    const registros = e.db
+      .all<{ valor_anterior: string; valor_nuevo: string }>("SELECT valor_anterior, valor_nuevo FROM auditoria WHERE entidad = 'estadia' AND descripcion = 'Vehículo de la estadía' ORDER BY id")
+      .map((r) => [JSON.parse(r.valor_anterior).vehiculo, JSON.parse(r.valor_nuevo).vehiculo]);
+    expect(registros).toEqual([
+      [null, 'AAA 111 · Kia Picanto · Rojo'],
+      ['AAA 111 · Kia Picanto · Rojo', 'BBB 222'],
+      ['BBB 222', null],
+    ]);
+  });
+
+  it('exige una chapa o un vehículo elegido, y no se toca en una estadía cerrada', async () => {
+    const e = await entorno('2026-12-01T15:00:00');
+    await abrirCaja(e);
+    const titular = await cliente(e, {});
+    const id = await alojar(e, titular, '103', { salida_prevista: '2026-12-02' });
+
+    const vacio = await e.recepcion('PUT', `/estadias/${id}/vehiculo`, { chapa: '  ' });
+    expect(vacio.status).toBe(400);
+    expect(vacio.body.error.mensaje).toBe('Ingrese el número de chapa o elija un vehículo');
+
+    e.reloj.poner('2026-12-02T09:00:00');
+    await e.ok(e.recepcion('POST', `/estadias/${id}/salida`, { pagos: [{ forma_pago: 'efectivo', monto: 150000 }] }));
+    const cerrada = await e.recepcion('PUT', `/estadias/${id}/vehiculo`, { chapa: 'AAA 111' });
+    expect(cerrada.status).toBe(409);
+    expect(cerrada.body.error.mensaje).toBe('La estadía ya está cerrada');
+  });
+});

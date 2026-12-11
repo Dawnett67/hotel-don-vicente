@@ -14,13 +14,13 @@ import { ICONO_FORMA_PAGO } from '../caja/EditorPagos';
 import { BuscadorCliente } from '../clientes/SelectorCliente';
 import { DialogoFactura } from './DialogoFactura';
 import { DialogoSalida } from './DialogoSalida';
-import { DialogoAjusteCargo, DialogoAjusteGeneral, DialogoCambioHabitacion, DialogoCobro, DialogoConsumo, DialogoDano, DialogoDescuento, DialogoObjeto } from './DialogosEstadia';
+import { DialogoAjusteCargo, DialogoAjusteGeneral, DialogoCambioHabitacion, DialogoCobro, DialogoConsumo, DialogoDano, DialogoDescuento, DialogoObjeto, DialogoVehiculo } from './DialogosEstadia';
 import './estadia.css';
 import type { Cargo, DetalleEstadia } from './tipos';
 
 const ORDEN: ConceptoCargo[] = ['alojamiento', 'persona_adicional', 'desayuno', 'hora_extra', 'dia_adicional', 'consumo', 'dano', 'ajuste'];
 
-type Ventana = 'consumo' | 'cobro' | 'dano' | 'ajuste' | 'habitacion' | 'objeto' | 'salida' | 'descuento' | null;
+type Ventana = 'consumo' | 'cobro' | 'dano' | 'ajuste' | 'habitacion' | 'objeto' | 'vehiculo' | 'salida' | 'descuento' | null;
 
 export function Estadia() {
   const { id } = useParams();
@@ -38,11 +38,12 @@ export function Estadia() {
   const consulta = useQuery({ queryKey: ['estadia', id], queryFn: () => api.get<DetalleEstadia>(`/estadias/${id}`) });
   const d = consulta.data;
 
-  // El tablero abre esta pantalla directo en el consumo o en el check-out
+  // El tablero abre esta pantalla directo en el consumo, el vehículo o el check-out
   useEffect(() => {
     if (!d || d.estadia.estado !== 'activa') return;
     if (parametros.get('salida')) setVentana('salida');
     else if (parametros.get('consumo')) setVentana('consumo');
+    else if (parametros.get('vehiculo')) setVentana('vehiculo');
     if (parametros.size > 0) setParametros({}, { replace: true });
   }, [d?.estadia.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -414,12 +415,6 @@ export function Estadia() {
                   fecha(e.salida_prevista)
                 )}
               </dd>
-              {d.vehiculo && (
-                <>
-                  <dt>Vehículo</dt>
-                  <dd>{[d.vehiculo.chapa, d.vehiculo.modelo, d.vehiculo.color].filter(Boolean).join(' · ')}</dd>
-                </>
-              )}
               <dt>Descuento</dt>
               <dd>
                 <span className="fila" style={{ justifyContent: 'flex-end', gap: 8 }}>
@@ -452,6 +447,33 @@ export function Estadia() {
                   </div>
                 ))}
               </div>
+            )}
+          </Panel>
+
+          {/* El vehículo no se pide en el check-in: se anota acá cuando el huésped ya estacionó */}
+          <Panel
+            titulo="Vehículo"
+            icono="auto"
+            sinRelleno
+            acciones={
+              activa && (
+                <Boton tam="s" icono={d.vehiculo ? 'editar' : 'mas'} onClick={() => setVentana('vehiculo')}>
+                  {d.vehiculo ? 'Cambiar' : 'Cargar'}
+                </Boton>
+              )
+            }
+          >
+            {d.vehiculo ? (
+              <ul className="est-lista">
+                <li>
+                  <div className="crece">
+                    <div className="titulo">{d.vehiculo.chapa}</div>
+                    <div className="sub">{[d.vehiculo.modelo, d.vehiculo.color].filter(Boolean).join(' · ') || 'Sin modelo ni color cargados'}</div>
+                  </div>
+                </li>
+              </ul>
+            ) : (
+              <div className="panel-vacio">{activa ? 'Todavía no se cargó el vehículo.' : 'No se registró ningún vehículo.'}</div>
             )}
           </Panel>
 
@@ -555,6 +577,7 @@ export function Estadia() {
       {ventana === 'ajuste' && <DialogoAjusteGeneral estadiaId={e.id} alCerrar={() => setVentana(null)} />}
       {ventana === 'habitacion' && <DialogoCambioHabitacion detalle={d} alCerrar={() => setVentana(null)} />}
       {ventana === 'objeto' && <DialogoObjeto estadiaId={e.id} alCerrar={() => setVentana(null)} />}
+      {ventana === 'vehiculo' && <DialogoVehiculo detalle={d} alCerrar={() => setVentana(null)} />}
       {ventana === 'salida' && <DialogoSalida detalle={d} alCerrar={() => setVentana(null)} />}
       {ventana === 'descuento' && <DialogoDescuento detalle={d} alCerrar={() => setVentana(null)} />}
       {facturaDe != null && <DialogoFactura comprobanteId={facturaDe} alCerrar={() => setFacturaDe(null)} />}

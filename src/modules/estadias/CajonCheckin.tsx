@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { api, consulta, ErrorApi, mensajeDe } from '../../api';
 import { useConfig, useRefrescar, useTiposCliente } from '../../datos';
 import { Icono } from '../../design/Icono';
-import { Area, Aviso, Boton, Cajon, Campo, CampoTexto, Cargando, Entrada, Etiqueta, Interruptor, Selector, useAvisar, useConfirmar } from '../../design/ui';
+import { Area, Aviso, Boton, Cajon, Campo, Cargando, Entrada, Etiqueta, Interruptor, Selector, useAvisar, useConfirmar } from '../../design/ui';
 import { textoDescuento } from '../../../shared/tipos';
 import { diasEntre, edad, fechaCorta, gs, hoy, noches, nombreCompleto, personas, sumarDias } from '../../formato';
 import type { ClienteResumen } from '../clientes/DialogoCliente';
@@ -18,14 +18,10 @@ interface Props {
   alCerrar: () => void;
 }
 
-interface Vehiculo {
-  id: number;
-  chapa: string;
-  modelo: string | null;
-  color: string | null;
-}
-
-/** RF-21, RF-22 y RNF-04: check-in en un solo panel, directo o desde una reserva. */
+/**
+ * RF-21, RF-22 y RNF-04: check-in en un solo panel, directo o desde una reserva.
+ * El vehículo no se pide acá: se carga después, desde la estadía, para no frenar el ingreso.
+ */
 export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
   const navegar = useNavigate();
   const refrescar = useRefrescar();
@@ -40,8 +36,6 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
   const [acompanantes, setAcompanantes] = useState<ClienteResumen[]>([]);
   const [salida, setSalida] = useState(sumarDias(hoy(), 1));
   const [desayuno, setDesayuno] = useState(false);
-  const [vehiculo, setVehiculo] = useState<number | ''>('');
-  const [nuevoVehiculo, setNuevoVehiculo] = useState<{ chapa: string; modelo: string; color: string } | null>(null);
   const [observaciones, setObservaciones] = useState('');
   const [descuento, setDescuento] = useState<EleccionDescuento>(SIN_DESCUENTO);
   const tiposCliente = useTiposCliente();
@@ -71,14 +65,6 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
     queryFn: () => api.get<ClienteResumen[]>(`/clientes/${titular!.id}/acompanantes`),
     enabled: !!titular,
   });
-  const vehiculos = useQuery({
-    queryKey: ['clientes', titular?.id, 'vehiculos'],
-    queryFn: () => api.get<Vehiculo[]>(`/clientes/${titular!.id}/vehiculos`),
-    enabled: !!titular,
-  });
-  useEffect(() => {
-    if (vehiculos.data?.length === 1 && vehiculo === '') setVehiculo(vehiculos.data[0].id);
-  }, [vehiculos.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const habitaciones = tablero.data?.habitaciones ?? [];
   const elegida = habitaciones.find((h) => h.id === habitacion);
@@ -118,16 +104,11 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
     setError('');
     setGuardando(true);
     try {
-      let vehiculoId = vehiculo || null;
-      if (nuevoVehiculo?.chapa.trim()) {
-        vehiculoId = (await api.post(`/clientes/${titular.id}/vehiculos`, nuevoVehiculo)).id;
-      }
       const r = await api.post('/estadias', {
         reserva_id: reservaId ?? null,
         habitacion_id: habitacion,
         titular_id: titular.id,
         acompanantes: acompanantes.map((a) => a.id),
-        vehiculo_id: vehiculoId,
         salida_prevista: salida,
         desayuno,
         observaciones,
@@ -231,7 +212,7 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
             <span className="seccion-titulo">Titular</span>
             {titular ? (
               <>
-                <FichaCliente cliente={titular} alQuitar={reservaId ? undefined : () => { setTitular(null); setAcompanantes([]); setVehiculo(''); }} rotuloQuitar="Cambiar" />
+                <FichaCliente cliente={titular} alQuitar={reservaId ? undefined : () => { setTitular(null); setAcompanantes([]); }} rotuloQuitar="Cambiar" />
                 <AvisoNoDeseado cliente={titular} />
               </>
             ) : (
@@ -288,37 +269,7 @@ export function CajonCheckin({ habitacionId, reservaId, alCerrar }: Props) {
 
           {titular && (
             <section className="columna">
-              <span className="seccion-titulo">Vehículo y servicios</span>
-              {nuevoVehiculo ? (
-                <div className="rejilla-3" style={{ alignItems: 'end' }}>
-                  <CampoTexto rotulo="Número de chapa" valor={nuevoVehiculo.chapa} alCambiar={(v) => setNuevoVehiculo({ ...nuevoVehiculo, chapa: v.toUpperCase() })} autoFocus />
-                  <CampoTexto rotulo="Modelo" valor={nuevoVehiculo.modelo} alCambiar={(v) => setNuevoVehiculo({ ...nuevoVehiculo, modelo: v })} />
-                  <div className="fila" style={{ alignItems: 'end' }}>
-                    <CampoTexto rotulo="Color" valor={nuevoVehiculo.color} alCambiar={(v) => setNuevoVehiculo({ ...nuevoVehiculo, color: v })} className="crece" />
-                    <Boton soloIcono icono="x" title="No registrar vehículo nuevo" onClick={() => setNuevoVehiculo(null)} />
-                  </div>
-                </div>
-              ) : (
-                <div className="fila" style={{ alignItems: 'end' }}>
-                  <Campo rotulo="Vehículo" className="crece">
-                    {(id) => (
-                      <Selector id={id} value={vehiculo} onChange={(e) => setVehiculo(e.target.value ? Number(e.target.value) : '')}>
-                        <option value="">Sin vehículo</option>
-                        {(vehiculos.data ?? []).map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.chapa}
-                            {v.modelo ? ` · ${v.modelo}` : ''}
-                            {v.color ? ` · ${v.color}` : ''}
-                          </option>
-                        ))}
-                      </Selector>
-                    )}
-                  </Campo>
-                  <Boton icono="auto" onClick={() => setNuevoVehiculo({ chapa: '', modelo: '', color: '' })}>
-                    Otro vehículo
-                  </Boton>
-                </div>
-              )}
+              <span className="seccion-titulo">Descuento y servicios</span>
               <SelectorDescuento valor={descuento} alCambiar={setDescuento} />
               <Interruptor activo={desayuno} alCambiar={setDesayuno}>
                 Con desayuno todos los días{negocio ? ` (${gs(negocio.precio_desayuno)} por persona)` : ''}

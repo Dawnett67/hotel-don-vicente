@@ -41,6 +41,7 @@ La base arranca con 24 habitaciones de ejemplo (3 plantas de 8), tarifas y produ
 | Cambiar los tipos de habitación y su capacidad | **Configuración › Tipos de habitación** |
 | Definir el descuento de vendedores (monto fijo por noche o porcentaje) | **Configuración › Descuentos** |
 | Aplicar un descuento a cualquier cliente | En el **check-in** (campo *Descuento*) o, con la estadía abierta, *Descuento › Aplicar* |
+| Cargar el vehículo del huésped (chapa, modelo, color) | Después del check-in, con la estadía abierta: panel *Vehículo › Cargar*. También desde el tablero: habitación ocupada › *Cargar vehículo* |
 | Sacar efectivo de la caja para depositarlo | **Caja** › *Retiro para el banco*. Queda en la pestaña *Retiros al banco*, con su boleta, y **no resta de la ganancia** |
 | Copiar los datos a la factura del talonario | Al terminar el check-out, o desde la estadía: *Datos para la factura*. Trae cada valor en su columna (exentas, 5 %, 10 %), el total en letras y la liquidación del IVA |
 | Corregir un gasto | **Gastos** › *Editar* en la fila |

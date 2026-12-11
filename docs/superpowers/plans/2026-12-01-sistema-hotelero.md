@@ -54,6 +54,21 @@ Verificación: 265 pruebas automáticas, verificación de tipos sin errores y re
 
 El instalador de Windows de la versión 0.2.1 se generó en GitHub Actions el 11 de diciembre de 2026, con las pruebas y la verificación de tipos en verde en la máquina Windows. Falta instalarlo en la PC del hotel. Se ejecuta encima de la versión anterior: los datos están en la carpeta del usuario, fuera de la carpeta de instalación, así que deberían conservarse; esa actualización no se probó en una PC real, por lo que conviene hacer antes un respaldo desde Configuración.
 
+## Vehículo fuera del check-in (11 de diciembre de 2026, versión 0.2.2)
+
+| Pedido | Cómo quedó |
+|---|---|
+| Que la chapa, el modelo y el color no se pidan en el check-in y se carguen después, donde se cargan los objetos y los consumos | El check-in ya no tiene campos de vehículo. La pantalla de la estadía tiene un panel *Vehículo* con *Cargar* o *Cambiar*; en el tablero, la habitación ocupada muestra el vehículo o el botón *Cargar vehículo*, que abre la estadía directo en esa carga |
+
+Detalle:
+
+- Al cargar se elige un vehículo ya registrado del titular o de un acompañante, se anota uno nuevo o se deja *Sin vehículo*. El nuevo queda en la ficha del titular, así que la próxima vez aparece para elegir y sirve para buscar al cliente por la chapa.
+- Si la chapa escrita ya estaba registrada para ese huésped no se duplica: se usa la existente y se completan el modelo o el color que faltaban.
+- Solo se puede cambiar con la estadía en curso, y cada cambio queda en la auditoría con el valor anterior y el nuevo.
+- Los datos existentes no cambian: las estadías que ya tenían vehículo lo conservan. No hizo falta ninguna migración.
+
+Verificación: 271 pruebas automáticas (6 nuevas para esta carga), verificación de tipos sin errores y recorrido de 25 pasos en navegador sobre la aplicación compilada; el paso nuevo comprueba que el check-in no pide vehículo, lo carga desde la estadía y lo ve en el tablero.
+
 ## Forma de trabajo
 
 - **Pruebas primero** en las reglas de negocio: se escribe la prueba, se la ve fallar, se programa lo mínimo para que pase.

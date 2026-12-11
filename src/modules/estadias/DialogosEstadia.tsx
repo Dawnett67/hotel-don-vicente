@@ -356,6 +356,96 @@ export function DialogoObjeto({ estadiaId, alCerrar }: { estadiaId: number; alCe
   );
 }
 
+// ───────────────────────── RF-15: vehículo de la estadía, cargado después del check-in
+
+interface VehiculoHuesped {
+  id: number;
+  chapa: string;
+  modelo: string | null;
+  color: string | null;
+  propietario: string;
+  es_titular: number;
+}
+
+const NUEVO = 'nuevo';
+const NINGUNO = 'ninguno';
+
+export function DialogoVehiculo({ detalle, alCerrar }: { detalle: DetalleEstadia; alCerrar: () => void }) {
+  const estadiaId = detalle.estadia.id;
+  const actual = detalle.vehiculo;
+  const registrados = useQuery({ queryKey: ['estadia', String(estadiaId), 'vehiculos'], queryFn: () => api.get<VehiculoHuesped[]>(`/estadias/${estadiaId}/vehiculos`) });
+  // sin elegir todavía: se propone el que ya tiene la estadía, el primero registrado o la carga de uno nuevo
+  const [elegido, setElegido] = useState<string | null>(null);
+  const [chapa, setChapa] = useState('');
+  const [modelo, setModelo] = useState('');
+  const [color, setColor] = useState('');
+  const { enviar, error, ocupado } = useEnvio(alCerrar, 'Vehículo de la estadía actualizado');
+
+  // el vehículo que ya tiene la estadía se muestra siempre, aunque su dueño se haya retirado
+  const cargados = registrados.data ?? [];
+  const lista = actual && !cargados.some((v) => v.id === actual.id) ? [{ ...actual, propietario: '', es_titular: 1 }, ...cargados] : cargados;
+  const eleccion = elegido ?? (actual ? String(actual.id) : lista.length > 0 ? String(lista[0].id) : NUEVO);
+  const esNuevo = eleccion === NUEVO;
+  const sinCambios = eleccion === (actual ? String(actual.id) : NINGUNO);
+  const titular = `${detalle.titular.nombre} ${detalle.titular.apellido}`.trim();
+
+  const guardar = () =>
+    enviar(() => api.put(`/estadias/${estadiaId}/vehiculo`, esNuevo ? { chapa, modelo, color } : { vehiculo_id: eleccion === NINGUNO ? null : Number(eleccion) }));
+
+  return (
+    <Dialogo
+      titulo={actual ? 'Cambiar vehículo' : 'Cargar vehículo'}
+      descripcion={`Habitación ${detalle.habitacion.numero} · ${titular}`}
+      alCerrar={alCerrar}
+      alEnviar={guardar}
+      pie={
+        <>
+          <Boton onClick={alCerrar}>Cancelar</Boton>
+          <Boton type="submit" variante="primario" icono="check" ocupado={ocupado} disabled={registrados.isLoading || (esNuevo ? !chapa.trim() : sinCambios)}>
+            Guardar vehículo
+          </Boton>
+        </>
+      }
+    >
+      {registrados.isLoading ? (
+        <Cargando />
+      ) : (
+        <div className="columna">
+          {(lista.length > 0 || actual) && (
+            <Campo rotulo="Vehículo">
+              {(id) => (
+                <Selector id={id} value={eleccion} onChange={(e) => setElegido(e.target.value)}>
+                  {lista.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {[v.chapa, v.modelo, v.color].filter(Boolean).join(' · ')}
+                      {v.es_titular ? '' : ` (de ${v.propietario})`}
+                    </option>
+                  ))}
+                  <option value={NUEVO}>Otro vehículo…</option>
+                  <option value={NINGUNO}>Sin vehículo</option>
+                </Selector>
+              )}
+            </Campo>
+          )}
+          {esNuevo && (
+            <>
+              <CampoTexto rotulo="Número de chapa" valor={chapa} alCambiar={(v) => setChapa(v.toUpperCase())} autoFocus />
+              <div className="rejilla-2">
+                <CampoTexto rotulo="Modelo" valor={modelo} alCambiar={setModelo} />
+                <CampoTexto rotulo="Color" valor={color} alCambiar={setColor} />
+              </div>
+              <span className="tenue" style={{ fontSize: 'var(--t-12)' }}>
+                Queda guardado en la ficha de {titular} para sus próximas visitas.
+              </span>
+            </>
+          )}
+          {error && <Aviso tono="error">{error}</Aviso>}
+        </div>
+      )}
+    </Dialogo>
+  );
+}
+
 // ───────────────────────── RF-12: descuento de la estadía, para cualquier cliente
 
 export function DialogoDescuento({ detalle, alCerrar }: { detalle: DetalleEstadia; alCerrar: () => void }) {
