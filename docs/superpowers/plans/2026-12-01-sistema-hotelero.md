@@ -69,6 +69,8 @@ Detalle:
 
 Verificación: 271 pruebas automáticas (6 nuevas para esta carga), verificación de tipos sin errores y recorrido de 25 pasos en navegador sobre la aplicación compilada; el paso nuevo comprueba que el check-in no pide vehículo, lo carga desde la estadía y lo ve en el tablero.
 
+El instalador de Windows de la versión 0.2.2 se generó en GitHub Actions el 12 de diciembre de 2026, con las pruebas y la verificación de tipos en verde en la máquina Windows. Falta instalarlo en la PC del hotel; igual que con la 0.2.1, conviene hacer antes un respaldo desde Configuración.
+
 ## Forma de trabajo
 
 - **Pruebas primero** en las reglas de negocio: se escribe la prueba, se la ve fallar, se programa lo mínimo para que pase.
