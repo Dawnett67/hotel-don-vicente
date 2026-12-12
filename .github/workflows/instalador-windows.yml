@@ -6,8 +6,6 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
-    # Disparo temporal para generar el instalador 0.2.2 desde la rama de desarrollo; se retira al terminar.
-    branches: ['claude/pensive-pasteur-uihcv2']
 
 jobs:
   instalador:
